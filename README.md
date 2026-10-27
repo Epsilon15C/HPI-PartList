@@ -19,12 +19,17 @@ Los datos locales persisten en `data/local-postgres/`, separado de los SQLite y 
 ## Qué puedes probar
 
 - Catálogo de ambos manuales con 4.547 registros de origen.
+- Biblioteca compacta con búsqueda por identificación, filtros de marca/clase/tipo/modelo y bloques de 10, 20 o 40 manuales. Cada consulta abre un solo catálogo; el selector permite cambiar de manual conservando la lista activa.
 - Selección de subgrupo por su contexto y búsqueda parcial por N/P o descripción.
 - Consulta de notas y filas informativas; estas no se agregan como piezas cotizables.
 - PDF original abierto en la página física indicada.
 - Creación, consulta, edición, eliminación y duplicación de listas compartidas.
 - Cantidades solicitadas independientes del catálogo.
+- Dos actividades por lista: Agregar repuestos y Revisar lista, ambas a todo el ancho.
+- Confirmación y deshacer de la última adición, marcas de piezas seleccionadas y decisiones explícitas para duplicados.
 - Guardado tras 1,5 segundos sin cambios y guardado manual; errores visibles y borrador conservado en pantalla.
+- Guardar y exportar confirma primero todos los cambios. Las categorías pendientes se pueden revisar o exportar con aviso.
+- Terminar edición libera la lista; si hay cambios ofrece guardar, seguir editando o descartar.
 - Un editor por lista, diferenciando usuario y pestaña; renovación y vencimiento del bloqueo.
 - Exportación de una instantánea guardada a Excel con números de parte como texto.
 
@@ -53,10 +58,12 @@ La configuración de navegador usa Edge instalado en Windows. En otros equipos p
 - `PLAN_IMPLEMENTACION.md`: alcance, fases y estimaciones.
 - `docs/AUDITORIA_DATOS.md`: reporte reproducible del estado de las fuentes.
 - `docs/DISENO_TECNICO.md`: decisiones del modelo, flujo y contratos RPC.
+- `docs/NAVEGACION.md`: URLs, filtros, historial y recuperación de permisos al recargar.
 - `docs/ESTADO.md`: avances y comprobaciones pendientes.
 - `scripts/import_manuals.py`: adaptadores BTI/Dana, auditoría y generación de seed.
 - `supabase/migrations/`: catálogo, políticas, listas y funciones transaccionales.
 - `src/`: interfaz y cliente de datos local/Supabase.
+- `src/router.tsx` y `src/pages/`: rutas y páginas de manuales, solicitudes y revisión.
 - `scripts/local-server.mjs`: adaptador exclusivo del servidor de desarrollo; no forma parte del paquete web publicado.
 
 `sources.local.json`, `.env`, `data/`, los PDF y los SQLite no se incluyen en el control de versiones. El reporte resumido no incluye las rutas absolutas del usuario; el JSON privado contiene excepciones detalladas y datos originales.

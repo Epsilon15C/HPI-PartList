@@ -31,7 +31,7 @@ export async function openLocalDb(directory = 'data/local-postgres') {
       grant usage on schema storage to authenticated;
       grant select on storage.objects to authenticated;`);
   }
-  for (const name of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql', '202610260005_list_codes.sql', '202610260006_list_code_prefix.sql', '202610260007_list_ot.sql', '202610260008_item_categories.sql']) {
+  for (const name of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql', '202610260005_list_codes.sql', '202610260006_list_code_prefix.sql', '202610260007_list_ot.sql', '202610260008_item_categories.sql', '202610270009_manual_library.sql']) {
     const sql = await readFile(resolve('supabase/migrations', name), 'utf8');
     const sha = createHash('sha256').update(sql).digest('hex');
     const old = applied.find(row => row.name === name);
@@ -139,6 +139,7 @@ export function localDevelopmentPlugin() {
               case '/__local/manuals': return (await tx.query('select * from public.manuals where is_current order by title')).rows;
               case '/__local/sections': return (await tx.query('select * from public.sections where manual_id=$1 order by sort_order', [params.get('manual')])).rows;
               case '/__local/lists': return (await tx.query('select * from public.quotation_lists order by updated_at desc')).rows;
+              case '/__local/quote': return (await tx.query('select * from public.quotation_lists where list_code=$1',[params.get('code')])).rows[0]||null;
               case '/__local/items': return (await tx.query('select * from public.quotation_list_items where list_id=$1 order by sort_order', [params.get('list')])).rows;
               case '/__local/parts': {
                 const pageSize=Number(params.get('pageSize')??10);

@@ -13,9 +13,10 @@ type Props={
   onQuantity:(id:string,value:string)=>void;
   onAdd:(part:Part)=>void;
   onPdf:(page:number)=>void;
+  addedQuantities?:Map<string,number>;
 };
 
-export default function CatalogTable({page,loading,sections,quantities,canAdd,onQuantity,onAdd,onPdf}:Props){
+export default function CatalogTable({page,loading,sections,quantities,canAdd,onQuantity,onAdd,onPdf,addedQuantities}:Props){
   const [expanded,setExpanded]=useState<string|null>(null);
   const sectionNames=new Map(sections.map(section=>[section.id,section.title]));
   return <div className="table-scroll" tabIndex={0} role="region" aria-label="Repuestos del manual; desplazamiento horizontal disponible">
@@ -30,7 +31,7 @@ export default function CatalogTable({page,loading,sections,quantities,canAdd,on
         return <Fragment key={part.id}>
           <tr className={'part-row'+(!valid?' informational':'')}>
             <td className="position">{part.position||'—'}</td>
-            <td><strong className="part-number">{part.part_number||'Sin N/P'}</strong>{!valid&&<span className="info-tag">{labels[part.classification]}</span>}</td>
+            <td><strong className="part-number">{part.part_number||'Sin N/P'}</strong>{Boolean(addedQuantities?.has(part.id))&&<span className="added-indicator">En lista: {addedQuantities?.get(part.id)}</span>}{!valid&&<span className="info-tag">{labels[part.classification]}</span>}</td>
             <td><div className="description-content"><span className="cell-summary">{part.description}</span><button className={'detail-button'+(part.notes?' has-notes':'')} aria-label={'Ver detalle de '+(part.part_number||'Sin N/P')+' posición '+part.position} title={part.notes?'Ver detalle y notas':'Ver información completa'} aria-expanded={open} aria-controls={detailId} onClick={()=>setExpanded(open?null:part.id)}>{open?<X size={14}/>:<Info size={14}/>}</button></div></td>
             <td><span className="cell-summary subgroup-text">{subgroup}</span></td>
             <td><span className="quantity-manual">{part.quantity_text||'—'} {part.unit}</span></td>

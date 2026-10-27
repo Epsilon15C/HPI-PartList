@@ -10,7 +10,9 @@ export const localUsers = [
   {id:'10000000-0000-4000-8000-000000000002',name:'Luis · pruebas'},
 ];
 let localUser = localUsers[0].id;
-export function selectLocalUser(id: string) {localUser=id;}
+if(localMode){try{const saved=sessionStorage.getItem('partes.local-user');if(localUsers.some(user=>user.id===saved))localUser=saved!;}catch{/* Optional local development preference. */}}
+export function localIdentity(){return localUser;}
+export function selectLocalUser(id: string) {localUser=id;try{sessionStorage.setItem('partes.local-user',id);}catch{/* Optional local development preference. */}}
 async function local<T>(path:string, params?: Record<string,unknown>):Promise<T> {
   const response = await fetch('/__local/'+path, {
     method: params ? 'POST' : 'GET',
@@ -48,6 +50,10 @@ export async function parts(manual:string,section:string,q:string,page:number,pa
 }
 export async function lists():Promise<Quote[]> {
   return localMode ? local('lists') : checked(await client().from('quotation_lists').select('*').order('updated_at',{ascending:false}))||[];
+}
+export async function quoteByCode(code:string):Promise<Quote|null>{
+  if(localMode)return local('quote?'+new URLSearchParams({code}));
+  return checked(await client().from('quotation_lists').select('*').eq('list_code',code).maybeSingle());
 }
 export async function items(id:string):Promise<QuoteItem[]> {
   return localMode ? local('items?list='+id) : checked(await client().from('quotation_list_items').select('*').eq('list_id',id).order('sort_order'))||[];

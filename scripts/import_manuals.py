@@ -85,6 +85,10 @@ def normalize(source, pdf_info=None):
               "pdf_page_count": info["page_count"],
               "pdf_path": f'{source["code"]}/{version}/{pdf.name}',
               "adapter_version": ADAPTER_VERSION, "is_current": True}
+    for field in ["manual_class", "equipment_type", "model", "part_number", "document_code", "edition_revision"]:
+        manual[field] = source.get(field)
+    manual["part_number_applicable"] = source.get("part_number_applicable", True)
+    manual["search_aliases"] = source.get("search_aliases", [])
     result = {"manual": manual, "sections": [], "section_pages": [],
               "part_occurrences": [], "supplementary": []}
     checks = []
@@ -236,6 +240,8 @@ def normalize(source, pdf_info=None):
 def sql_value(value):
     if value is None:
         return "NULL"
+    if isinstance(value, list):
+        return "ARRAY[" + ", ".join(sql_value(item) for item in value) + "]::text[]"
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
     if isinstance(value, (int, float)):
@@ -265,7 +271,8 @@ def seed_sql(catalogs):
                 values = ", ".join(sql_value(v) for v in record.values())
                 conflict = "ON CONFLICT DO NOTHING"
                 if key == "manual":
-                    conflict = "ON CONFLICT (id) DO UPDATE SET is_current = true"
+                    metadata = ["title", "manufacturer", "manual_class", "equipment_type", "model", "part_number", "part_number_applicable", "document_code", "edition_revision", "search_aliases"]
+                    conflict = "ON CONFLICT (id) DO UPDATE SET is_current = true, " + ", ".join(f'"{field}" = excluded."{field}"' for field in metadata)
                 statements.append(f"INSERT INTO public.{table} ({columns}) VALUES ({values}) {conflict};")
     statements.append("COMMIT;")
     return "\n".join(statements) + "\n"

@@ -35,13 +35,26 @@ Una aparición no equivale a un producto único: dos ocurrencias con el mismo N/
 
 ## Flujo de interfaz implementado
 
+La navegación está organizada por rutas React Router con páginas separadas. El árbol de URLs, los parámetros de búsqueda y la recuperación de permisos se describen en `docs/NAVEGACION.md`. El diseño común se mantiene al navegar; cada solicitud tiene su propia URL por código LISREP.
+
 1. Entrada local de prueba o inicio de sesión Supabase según configuración.
 2. Manuales: seleccionar manual, filtrar por subgrupo o buscar en el manual activo.
 3. Ver la página PDF de una fila, incluidas filas informativas.
 4. Crear una lista o abrir una lista compartida en edición.
-5. Agregar piezas y ajustar cantidad; el original permanece intacto.
-6. Revisar en panel lateral, guardar y exportar.
-7. Cerrar edición para liberar el permiso.
+5. Agregar piezas desde el catálogo a todo el ancho, con un resumen compacto de la selección y contexto de la lista activa.
+6. Alternar a “Revisar lista”: datos de encabezado y tabla editable a todo el ancho para cantidades, categorías y observaciones.
+7. Guardar y exportar; la descarga se genera solo después de confirmar los cambios pendientes.
+8. Terminar edición para liberar el permiso y volver al listado de solicitudes.
+
+El código, nombre, OT y referencia de la lista activa permanecen visibles al alternar entre agregar y revisar. Cambiar de actividad conserva filtros, cantidades y borrador. Cada adición confirma N/P y cantidad, marca el total seleccionado en el catálogo y permite deshacer la última adición o saltar al ítem, incluso si está en otra página. Deshacer una suma conserva categoría y observaciones; si se editó después su cantidad, se pide ajustarla en la revisión para no sobrescribir ese cambio.
+
+La navegación lateral no mezcla el espacio de edición con el índice de solicitudes. “Listas de repuestos” finaliza la edición y libera su permiso antes de mostrar únicamente el listado; si hay cambios pendientes, usa las mismas opciones de guardar, continuar o descartar. Cancelar conserva la edición en pantalla. “Manuales” abre el catálogo en modo agregar, conservando la lista activa si se está editando. Al salir de una consulta de solo lectura se limpia también su cabecera.
+
+Los duplicados usan un modal con Cancelar, Sumar cantidades y Agregar otra línea. Cancelar no agrega nada. Al sumar se conserva la categoría de la línea existente; una línea nueva comienza sin categoría y admite, por ejemplo, la misma pieza como ORIGINAL y ALTERNATIVO. Si ya hay varias líneas de la misma aparición, se ofrece revisarlas en lugar de elegir automáticamente cuál aumentar.
+
+Al terminar con cambios pendientes se ofrecen Guardar y salir, Seguir editando y Descartar cambios. El guardado fallido conserva el borrador y detiene el cierre/exportación. El guardado que ya está en curso se espera antes de ejecutar estas acciones; si hubo ediciones posteriores se guardan también. Terminar edición confirma el cierre después de solicitar la liberación del permiso propio en el servidor; no altera permisos que otra sesión haya adquirido tras un vencimiento. El cierre de pestaña conserva el aviso nativo si hay cambios pendientes.
+
+Antes de exportar se comprueba la instantánea guardada. Si existen ítems sin categoría se permite revisar el primero pendiente, cancelar o exportar de todos modos. La categoría sigue siendo opcional. La exportación conserva todos los ítems, no solo la página visible.
 
 La pantalla de listas permite consulta, edición, duplicación, exportación y eliminación. El borrado se inicia desde el listado o el editor y requiere confirmar en un modal que identifica la lista y advierte que también se borran sus ítems. Cancelar o pulsar Escape conserva los datos. Al confirmar desde el listado se obtiene primero el bloqueo; si otra sesión está editando se rechaza el borrado. El modal bloquea nuevos envíos mientras la eliminación está en curso.
 
@@ -63,11 +76,11 @@ Las apariciones se ordenan antes de paginar por página del PDF y posición natu
 - `acquire_list_lease(p_list, p_session)`: devuelve permiso, token privado y revisión; si está ocupada devuelve editor y vencimiento sin revelar token.
 - `renew_list_lease(p_list, p_session, p_token)`: renueva únicamente un permiso válido.
 - `release_list_lease(p_list, p_session, p_token)`: libera solo el permiso correspondiente; una liberación atrasada no afecta al siguiente editor.
-- `save_quotation_list(p_list, p_session, p_token, p_revision, p_title, p_reference, p_notes, p_items)`: reemplazo transaccional del contenido, con control de revisión y copias de datos generadas en el servidor.
+- `save_quotation_list(p_list, p_session, p_token, p_revision, p_title, p_reference, p_notes, p_items, p_ot)`: reemplazo transaccional del contenido, con control de revisión, OT opcional y copias de datos generadas en el servidor.
 - `delete_quotation_list(p_list, p_session, p_token)`: borrado con bloqueo vigente.
 - `export_quotation_list(p_list)`: instantánea coherente del encabezado y los ítems guardados, producida en una sola consulta.
 
-Cada ítem de guardado contiene `id`, `occurrence_id`, `quantity` y `notes`. El servidor no confía en N/P ni descripción enviados por el cliente: toma esos campos del catálogo para ítems nuevos y preserva la copia para ítems existentes.
+Cada ítem de guardado contiene `id`, `occurrence_id`, `quantity`, `notes` y `category`. El servidor no confía en N/P ni descripción enviados por el cliente: toma esos campos del catálogo para ítems nuevos y preserva la copia para ítems existentes.
 
 Adquisición, renovación, liberación y guardado usan la fila de la lista como mutex con `FOR UPDATE`. La vigencia inicial es 120 s, con renovación cada 30 s. Un vencimiento entrega un token nuevo; el editor anterior no puede sobrescribir. Una falla de renovación bloquea el formulario y mantiene el borrador visible. Para volver a editar hay que cerrar el borrador y abrir la lista otra vez; no hay recuperación automática del borrador al recargar.
 
@@ -90,3 +103,11 @@ Los PDF se guardan en Storage privado. La aplicación pide una URL firmada al ab
 - La duplicación revalida la condición cotizable del origen. Si una clasificación cambia entre versiones futuras, deberá revisarse ese caso antes de importar cambios.
 - El entorno local simula contratos de Auth y Storage; su validación no certifica el comportamiento de esos servicios reales.
 - No se ha completado una prueba de carga de 5–10 usuarios en nube ni una restauración de respaldo.
+
+## Biblioteca e identificación de manuales
+
+La biblioteca consulta los metadatos de manuales vigentes, filtra en el cliente y pagina en bloques de 10, 20 o 40. Para el volumen previsto de 20–50 documentos no requiere un servicio adicional de búsqueda. Las piezas siguen consultándose por separado, únicamente al abrir un manual. La búsqueda de identificación incluye marca, clase, tipo, modelo, N/P, título, código, revisión y alias; ignora acentos y separadores. Esto no equivale a buscar piezas simultáneamente en todos los manuales.
+
+La migración `202610270009_manual_library.sql` amplía `manuals` sin cambiar UUID, versiones ni relaciones de piezas/listas. La identificación se conserva en `sources.example.json` y en el manifiesto privado; el importador la incluye en el seed y puede actualizarla al reimportar. Para nuevos manuales se deben completar `manual_class`, `equipment_type`, `model`, `part_number`, `part_number_applicable`, `document_code`, `edition_revision` y `search_aliases`, además de configurar el adaptador de su estructura fuente.
+
+BTI queda como marca BTI, clase Equipo, tipo Mining Scaler, modelo VPS25 y N/P no aplicable (`part_number_applicable=false`). DANA SPICER queda como clase Componente, tipo Eje Transmisión, modelo R32362-633 y N/P 4266660. Los códigos de documento y revisiones ausentes se almacenan como `null` y se muestran como Sin código/Sin revisión; no se inventan identificadores. Los alias permiten buscar DANA-SPICER o DANASPICER usando la marca canónica DANA SPICER. La clasificación no establece compatibilidades automáticas entre equipos y componentes.

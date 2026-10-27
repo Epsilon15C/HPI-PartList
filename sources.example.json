@@ -6,15 +6,40 @@
       "title": "BTI VPS SCALER — 2018084",
       "manufacturer": "BTI",
       "database": "C:/ruta/BTI_VPS_SCALER_Partes.db",
-      "pdf": "C:/ruta/2018084-PMPartes SCALERBTI.pdf"
+      "pdf": "C:/ruta/2018084-PMPartes SCALERBTI.pdf",
+      "manual_class": "Equipo",
+      "equipment_type": "Mining Scaler",
+      "model": "VPS25",
+      "part_number": null,
+      "part_number_applicable": false,
+      "document_code": null,
+      "edition_revision": null,
+      "search_aliases": [
+        "BTI",
+        "Scaler",
+        "VPS25"
+      ]
     },
     {
       "code": "dana-r32362-633",
       "adapter": "dana",
       "title": "Dana Spicer — Transmission R32362-633",
-      "manufacturer": "Dana Spicer Off-Highway",
+      "manufacturer": "DANA SPICER",
       "database": "C:/ruta/transmision_R32362_633.db",
-      "pdf": "C:/ruta/R32362-633.pdf"
+      "pdf": "C:/ruta/R32362-633.pdf",
+      "manual_class": "Componente",
+      "equipment_type": "Eje Transmisión",
+      "model": "R32362-633",
+      "part_number": "4266660",
+      "part_number_applicable": true,
+      "document_code": null,
+      "edition_revision": null,
+      "search_aliases": [
+        "DANA",
+        "DANA-SPICER",
+        "DANASPICER",
+        "Dana Spicer Off-Highway"
+      ]
     }
   ]
 }

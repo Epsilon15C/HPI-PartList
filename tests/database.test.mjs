@@ -31,7 +31,7 @@ test('migrations, real imports, access policies and list lease lifecycle', async
       grant usage on schema storage to authenticated;
       grant select on storage.objects to authenticated;
     `);
-    for (const file of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql']) {
+    for (const file of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql','202610270009_manual_library.sql']) {
       await db.exec(await readFile(new URL(`../supabase/migrations/${file}`, import.meta.url), 'utf8'));
     }
     const seed = await readFile(new URL('../data/generated/seed.sql', import.meta.url), 'utf8');

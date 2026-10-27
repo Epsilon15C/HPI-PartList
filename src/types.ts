@@ -1,4 +1,6 @@
-export type Manual = { id: string; code: string; title: string; manufacturer: string; pdf_path: string; pdf_page_count: number };
+export type Manual = { id: string; code: string; title: string; manufacturer: string; pdf_path: string; pdf_page_count: number;
+  manual_class:'Equipo'|'Componente'|null;equipment_type:string|null;model:string|null;part_number:string|null;part_number_applicable:boolean;
+  document_code:string|null;edition_revision:string|null;search_aliases:string[] };
 export type Section = { id: string; manual_id: string; parent_id: string | null; title: string; kind: 'group'|'subgroup'; sort_order: number };
 export type Part = { id: string; manual_id: string; section_id: string; position: string; part_number: string; description: string; quantity_text: string; quantity_numeric: string | null; unit: string; notes: string; pdf_page: number; printed_label: string; classification: string };
 export type PartsPage = {data: Part[]; count: number};
