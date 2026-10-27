@@ -1,0 +1,13 @@
+.env
+.env.*
+!.env.example
+sources.local.json
+data/
+node_modules/
+dist/
+__pycache__/
+*.py[cod]
+.venv/
+test-results/
+tests/.tmp/
+playwright-report/

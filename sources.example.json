@@ -1,0 +1,20 @@
+{
+  "manuals": [
+    {
+      "code": "bti-vps-scaler",
+      "adapter": "bti",
+      "title": "BTI VPS SCALER — 2018084",
+      "manufacturer": "BTI",
+      "database": "C:/ruta/BTI_VPS_SCALER_Partes.db",
+      "pdf": "C:/ruta/2018084-PMPartes SCALERBTI.pdf"
+    },
+    {
+      "code": "dana-r32362-633",
+      "adapter": "dana",
+      "title": "Dana Spicer — Transmission R32362-633",
+      "manufacturer": "Dana Spicer Off-Highway",
+      "database": "C:/ruta/transmision_R32362_633.db",
+      "pdf": "C:/ruta/R32362-633.pdf"
+    }
+  ]
+}
