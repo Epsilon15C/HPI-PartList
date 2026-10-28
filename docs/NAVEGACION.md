@@ -19,6 +19,7 @@ El código visible es, por ejemplo, `LISREP0010`. La relación con ítems y bloq
 - `q`: búsqueda en el manual o listado correspondiente.
 - `marca`, `clase`, `tipo`, `modelo`: filtros combinables de la biblioteca de manuales. Su búsqueda `q` consulta identificación del documento; en el catálogo, `q` consulta piezas.
 - `grupo`: identificador del subgrupo del catálogo.
+- `principal`: identificador del grupo principal. Los enlaces anteriores con solo `grupo` siguen funcionando y permiten reconstruir su grupo principal.
 - `pagina`: página de resultados, basada en 1; por defecto 1.
 - `tamano`: 10, 20 o 40; por defecto 10.
 - `manual`: manual seleccionado cuando el catálogo está dentro de una solicitud (`/agregar`).
@@ -62,3 +63,9 @@ La comprobación local usa identidades de prueba. Antes de publicar debe verific
 - `src/pages/NotFoundPage.tsx`: ruta desconocida.
 
 Fuentes técnicas: [rutas de React Router](https://reactrouter.com/start/declarative/routing) y [bloqueo de navegación](https://reactrouter.com/how-to/navigation-blocking).
+
+## Selectores del catálogo
+
+La tabla muestra Grupo principal antes de Subgrupo cuando el manual tiene grupos y está seleccionado Todos los grupos. Al filtrar por un grupo oculta esa columna para evitar repetir el contexto del selector. Los manuales sin grupos no la muestran. El detalle de cada pieza incluye su grupo principal cuando existe, independientemente del filtro seleccionado.
+
+Grupo principal y Subgrupo permiten escribir para filtrar opciones. El primero aparece solo cuando el manual tiene grupos. Seleccionar un grupo muestra piezas de sus secciones y limita las opciones de subgrupo. Cambiarlo limpia el subgrupo y vuelve a la primera página. Desde Todos los grupos se puede buscar directamente un subgrupo por título, grupo de origen o página PDF; seleccionarlo establece también su grupo principal. Las entradas repetidas mantienen sus UUID y se distinguen por sus páginas. Escribir filtra opciones; confirmar aplica el filtro a la tabla, combinado con la búsqueda general de piezas. Los selectores admiten flechas, Enter, Escape y Tab. Cambiar de manual limpia ambos filtros.

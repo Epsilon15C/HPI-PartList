@@ -2,6 +2,7 @@ import {useEffect} from 'react';
 import {ArrowUpRight,Search,X} from 'lucide-react';
 import type {Manual} from './types';
 import Pagination from './Pagination';
+import {availablePdfPages,hasDemoPdf} from './PdfDemoNotice';
 
 export type LibraryState={q:string;brand:string;manualClass:string;type:string;model:string;page:number;pageSize:number};
 export const emptyLibrary:LibraryState={q:'',brand:'',manualClass:'',type:'',model:'',page:0,pageSize:10};
@@ -37,9 +38,9 @@ export default function ManualLibrary({manuals,loading,state,onState,onSelect,se
     </div>
     <div className="library-results"><span>{filtered.length} {filtered.length===1?'manual':'manuales'}{hasFilters?(filtered.length===1?' encontrado':' encontrados'):(filtered.length===1?' disponible':' disponibles')}</span>{hasFilters&&<button className="text-button" onClick={()=>onState({...emptyLibrary,pageSize:state.pageSize})}>Limpiar filtros</button>}</div>
     <div className="library-table-scroll" tabIndex={0} role="region" aria-label="Manuales disponibles; desplazamiento horizontal disponible">
-      <table className="library-table"><colgroup><col/><col style={{width:120}}/><col style={{width:150}}/><col style={{width:125}}/><col style={{width:110}}/><col style={{width:160}}/></colgroup><thead><tr><th scope="col">Manual</th><th scope="col">Marca</th><th scope="col">Clase / Tipo</th><th scope="col">Modelo</th><th scope="col">N/P</th><th scope="col">Acción</th></tr></thead><tbody>
+      <table className="library-table"><colgroup><col/><col style={{width:120}}/><col style={{width:150}}/><col style={{width:125}}/><col style={{width:110}}/><col style={{width:185}}/></colgroup><thead><tr><th scope="col">Manual</th><th scope="col">Marca</th><th scope="col">Clase / Tipo</th><th scope="col">Modelo</th><th scope="col">N/P</th><th scope="col">Acción</th></tr></thead><tbody>
         {loading?<tr><td colSpan={6}>Cargando manuales…</td></tr>:!filtered.length?<tr><td colSpan={6}><div className="empty-state"><h3>No hay manuales que coincidan</h3><p>Prueba otro modelo, número de parte o reduce los filtros.</p>{hasFilters&&<button onClick={()=>onState({...emptyLibrary,pageSize:state.pageSize})}>Limpiar filtros</button>}</div></td></tr>:filtered.slice(page*state.pageSize,(page+1)*state.pageSize).map(manual=><tr className="library-row" data-selected={manual.id===selectedId||undefined} key={manual.id}>
-          <td><strong>{manual.title}</strong>{manual.id===selectedId&&<span className="current-manual-tag">Actual</span>}<p>Documento: {manual.document_code||'Sin código'} · Revisión: {manual.edition_revision||'Sin revisión'}</p><small>{manual.pdf_page_count} páginas</small></td>
+          <td><strong>{manual.title}</strong>{manual.id===selectedId&&<span className="current-manual-tag">Actual</span>}<p>Documento: {manual.document_code||'Sin código'} · Revisión: {manual.edition_revision||'Sin revisión'}</p><small>{manual.pdf_page_count} páginas{hasDemoPdf(manual)?' · PDF de demostración: 1–'+availablePdfPages(manual):''}</small></td>
           <td>{manual.manufacturer}</td><td><strong>{manual.manual_class||'Sin clase'}</strong><span className="library-type">{manual.equipment_type||'Sin tipo'}</span></td><td>{manual.model||'Sin especificar'}</td><td>{manualPartNumber(manual)}</td>
           <td><button className="library-select" aria-label={selectLabel+' '+manual.title} onClick={()=>onSelect(manual.id)}>{selectLabel}<ArrowUpRight size={14}/></button></td>
         </tr>)}

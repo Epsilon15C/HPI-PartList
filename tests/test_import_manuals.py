@@ -66,6 +66,33 @@ class NormalizationTests(unittest.TestCase):
             # PDF changes produce a new immutable catalog version.
             changed, _ = tool.normalize(source, {**pdf_info, "sha256": "different"})
             self.assertNotEqual(first["manual"]["id"], changed["manual"]["id"])
+            # A deliberate prefix-only demo keeps all catalog rows and original references.
+            import pymupdf
+            with pymupdf.open() as full:
+                for number in range(1, 6):
+                    full.new_page().insert_text((72, 72), f'Page {number}')
+                full.save(root / 'full.pdf')
+                with pymupdf.open() as prefix:
+                    prefix.insert_pdf(full, from_page=0, to_page=2)
+                    prefix.save(root / 'demo.pdf')
+                with pymupdf.open() as wrong:
+                    wrong.insert_pdf(full, from_page=1, to_page=3)
+                    wrong.save(root / 'wrong.pdf')
+            demo_source = {**source, 'pdf': str(root / 'full.pdf'), 'demo_pdf': str(root / 'demo.pdf')}
+            demo, demo_audit = tool.normalize(demo_source)
+            self.assertEqual(demo['manual']['pdf_page_count'], 5)
+            self.assertEqual(demo['manual']['pdf_available_page_count'], 3)
+            self.assertEqual(len(demo['part_occurrences']), 2)
+            self.assertEqual(demo['part_occurrences'][1]['pdf_page'], 5)
+            self.assertEqual(demo['manual']['pdf_sha256'], tool.digest(root / 'demo.pdf'))
+            self.assertTrue(all(c['ok'] for c in demo_audit['checks'] if c['severity'] == 'error'))
+            warning = next(c for c in demo_audit['checks'] if c['name'] == 'demo_pdf_partial')
+            self.assertEqual(warning['detail']['references_without_pdf'], 1)
+            with self.assertRaises(ValueError):
+                tool.normalize({**demo_source, 'demo_pdf': str(root / 'wrong.pdf')})
+            # A small PDF without explicit demo configuration still fails page-bound checks.
+            invalid, invalid_audit = tool.normalize({**source, 'pdf': str(root / 'demo.pdf')})
+            self.assertFalse(next(c['ok'] for c in invalid_audit['checks'] if c['name'] == 'pdf_page_bounds'))
 
 
 if __name__ == "__main__":

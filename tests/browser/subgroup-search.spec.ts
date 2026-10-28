@@ -1,0 +1,30 @@
+import {selectSubgroup} from './section-helpers';
+import {test,expect} from '@playwright/test';
+
+test('part search includes subgroup titles before counting and pagination',async({page})=>{
+  await page.goto('/manuales');
+  await page.getByRole('button',{name:'Consultar repuestos BTI VPS SCALER — 2018084',exact:true}).click();
+  const search=page.getByLabel('Buscar repuesto',{exact:true});
+  await search.fill('steer cylinders installation');
+  await expect(page.locator('.table-caption')).toContainText('16 registros encontrados');
+  await expect(page.locator('.part-row')).toHaveCount(10);
+  await page.getByRole('button',{name:'Resultados siguientes de repuestos',exact:true}).click();
+  const hose=page.locator('.part-row').filter({hasText:'HK-00087'});
+  await expect(hose).toBeVisible();
+  await expect(hose.locator('td').nth(2)).toContainText('Hose Kit');
+  await expect(hose.locator('.subgroup-text')).toContainText('Steer Cylinders Installation');
+  await page.getByLabel('Registros por página de repuestos',{exact:true}).selectOption('20');
+  const sections=await (await page.request.get('/__local/sections?manual='+new URL(page.url()).pathname.split('/').pop(),{headers:{'X-Local-User':'10000000-0000-4000-8000-000000000001'}})).json();
+  const matching=sections.find((item:{title:string})=>item.title==='626-4256 Steer Cylinders Installation');
+  await selectSubgroup(page,matching.id);
+  await expect(hose).toBeVisible();
+  await expect(page.locator('.part-row')).toHaveCount(16);
+  await expect(page.locator('.table-caption')).toContainText('16 registros encontrados');
+  for(const text of await page.locator('.subgroup-text').allTextContents())expect(text).toContain('626-4256 Steer Cylinders Installation');
+  const other=sections.find((item:{kind:string;parent_id:string;title:string})=>item.kind==='subgroup'&&item.parent_id===matching.parent_id&&!item.title.includes('Steer Cylinders Installation'));
+  await selectSubgroup(page,other.id);
+  await expect(page.getByText('No hay resultados para esta búsqueda.',{exact:true})).toBeVisible();
+  await selectSubgroup(page,'');await search.fill('HK-00087');await expect(hose).toBeVisible();
+  await search.fill('Hose Kit');await expect(hose).toBeVisible();
+  await search.fill("not-a-part%'_,()");await expect(page.getByText('No hay resultados para esta búsqueda.',{exact:true})).toBeVisible();
+});

@@ -11,7 +11,7 @@ export type WorkspaceContext={
   editor:Editor|null;activeQuote?:Quote;displayedItems:QuoteItem[];lastAddition:LastAddition|null;working:boolean;saving:boolean;
   showReview:(itemId?:string)=>void;undoAddition:()=>void;selectManual:(id:string)=>void;
   openManualPicker:()=>void;backToLibrary:()=>void;
-  section:string;setSection:(value:string)=>void;search:string;setSearch:(value:string)=>void;query:string;
+  group:string;setGroup:(value:string)=>void;section:string;setSection:(value:string)=>void;search:string;setSearch:(value:string)=>void;query:string;
   quantities:Record<string,string>;setQuantity:(id:string,value:string)=>void;addedQuantities:Map<string,number>;
   addPart:(part:Part)=>Promise<void>;openPdf:(manual:Manual,page:number)=>void;
   page:number;pageSize:number;setPage:(page:number)=>void;setPageSize:(size:number)=>void;

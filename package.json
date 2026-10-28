@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:db": "node --test tests/database.test.mjs",
+    "pilot:prepare": "node scripts/prepare-pilot.mjs",
+    "pilot:verify": "node scripts/verify-pilot.mjs",
+    "test:db": "node --test tests/database.test.mjs tests/local-migrations.test.mjs",
     "test:import": "python -m unittest discover -s tests -p test_*.py -v",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",

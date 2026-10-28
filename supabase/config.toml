@@ -1,0 +1,7 @@
+# CLI migration/seed configuration. Does not publish Auth or frontend settings.
+project_id = "partes-piloto"
+
+[db.seed]
+enabled = true
+# Private generated catalog, intentionally outside version control.
+sql_paths = ["../data/pilot/catalog-seed.sql"]

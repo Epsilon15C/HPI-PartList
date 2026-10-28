@@ -30,6 +30,7 @@ export default function App(){
   const catalogRoute=Boolean(route.kind==='manuals'&&route.manualId)||Boolean(route.kind==='quote'&&route.editable&&route.activity==='add');
   const manualId=route.manualId||(catalogRoute?params.get('manual')||'':'');
   const section=params.get('grupo')||'',search=catalogRoute?params.get('q')||'':'';
+  const groupParam=catalogRoute?params.get('principal')||'':'';
   const listSearch=route.kind==='lists'?params.get('q')||'':'';
   const page=pageNumber(params.get('pagina')),pageSize=readPageSize(params.get('tamano'));
   const [query,setQuery]=useState(search.trim());
@@ -46,7 +47,8 @@ export default function App(){
   }
   function setSearch(value:string){patchParams({q:value,pagina:null});}
   function setListSearch(value:string){patchParams({q:value,pagina:null});}
-  function setSection(value:string){patchParams({grupo:value,pagina:null});}
+  function setSection(value:string){const selected=sections.data?.find(item=>item.id===value);patchParams({grupo:value,principal:selected?.parent_id||group,pagina:null});}
+  function setGroup(value:string){patchParams({principal:value,grupo:null,pagina:null});}
   function setPage(value:number){patchParams({pagina:value?String(value+1):null});}
   function setPageSize(value:number){patchParams({tamano:value===10?null:String(value),pagina:null});}
   function quoteUrl(code:string,activity?:'editar'|'agregar',itemId?:string){
@@ -63,7 +65,7 @@ export default function App(){
     return path+search;
   }
   function selectManual(id:string){
-    const next=new URLSearchParams(routeRef.current.kind==='manuals'&&!routeRef.current.manualId?'':locationRef.current.search);next.delete('grupo');next.delete('pagina');
+    const next=new URLSearchParams(routeRef.current.kind==='manuals'&&!routeRef.current.manualId?'':locationRef.current.search);next.delete('grupo');next.delete('principal');next.delete('pagina');
     if(routeRef.current.kind==='quote'&&routeRef.current.editable){next.set('manual',id);go('/listas/'+routeRef.current.code+'/agregar'+(next.size?'?'+next.toString():''));}
     else{next.delete('manual');go('/manuales/'+id+(next.size?'?'+next.toString():''));}
   }
@@ -95,7 +97,8 @@ export default function App(){
   const manuals=useQuery({queryKey:['manuals',user],queryFn:api.manuals,enabled:authorized});
   const activeManual=manualId?manuals.data?.find(m=>m.id===manualId):undefined;
   const sections=useQuery({queryKey:['sections',user,activeManual?.id],queryFn:()=>api.sections(activeManual!.id),enabled:authorized&&catalogRoute&&!!activeManual});
-  const parts=useQuery({queryKey:['parts',user,activeManual?.id,section,query,page,pageSize],queryFn:()=>api.parts(activeManual!.id,section,query,page,pageSize),enabled:authorized&&catalogRoute&&!!activeManual});
+  const group=groupParam||sections.data?.find(item=>item.id===section)?.parent_id||'';
+  const parts=useQuery({queryKey:['parts',user,activeManual?.id,group,section,query,page,pageSize],queryFn:()=>api.parts(activeManual!.id,section,query,page,pageSize,group),enabled:authorized&&catalogRoute&&!!activeManual});
   const lists=useQuery({queryKey:['lists',user],queryFn:api.lists,enabled:authorized,refetchInterval:15000});
   const listFilter=listSearch.trim().toLocaleLowerCase();
   const filteredLists=(lists.data||[]).filter(quote=>[quote.list_code,quote.title,quote.reference,quote.ot].some(value=>(value||'').toLocaleLowerCase().includes(listFilter)));
@@ -324,7 +327,7 @@ export default function App(){
   const missingQuote=route.kind==='quote'&&routeSnapshot.isSuccess&&!routeSnapshot.data;
   const loadingQuote=route.kind==='quote'&&(routeSnapshot.isPending||Boolean(route.editable&&!matchingEditor&&!routeLeaseError&&!missingQuote));
   const workspace:WorkspaceContext={manuals,activeManual,sections,parts,lists,filteredLists,listSearch,setListSearch,listPagination,
-    editor:matchingEditor,activeQuote,displayedItems,lastAddition,working,saving,showReview,undoAddition,selectManual,openManualPicker:()=>setManualPickerOpen(true),backToLibrary:()=>go(rememberedUrl('/manuales')),section,setSection,search,setSearch,query,
+    editor:matchingEditor,activeQuote,displayedItems,lastAddition,working,saving,showReview,undoAddition,selectManual,openManualPicker:()=>setManualPickerOpen(true),backToLibrary:()=>go(rememberedUrl('/manuales')),group,setGroup,section,setSection,search,setSearch,query,
     quantities,setQuantity:(id,value)=>setQuantities(current=>({...current,[id]:value})),addedQuantities,addPart,openPdf:(manual,page)=>setPdf({manual,page}),page,pageSize,setPage,setPageSize,
     execute,newList:()=>setNewTitle(''),openView,startEditing,duplicate,exportSaved,requestDelete,activity:quoteMode,itemPagination,focusItemId,
     patchQuote:patch=>change(current=>({...current,quote:{...current.quote,...patch}})),

@@ -1,3 +1,4 @@
+import {selectSubgroup} from './section-helpers';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 
@@ -26,16 +27,17 @@ test('manual links, filters and pagination survive reload and browser history; m
   await page.getByRole('button',{name:'Consultar repuestos BTI VPS SCALER — 2018084',exact:true}).click();
   await expect(page).toHaveURL(/\/manuales\/[0-9a-f-]+$/);
   const firstUrl=page.url();
-  const group=await page.getByLabel('Grupo o subgrupo').locator('option').nth(1).getAttribute('value');
-  await page.getByLabel('Grupo o subgrupo').selectOption(group!);
+  const sections=await (await page.request.get('/__local/sections?manual='+new URL(firstUrl).pathname.split('/').pop(),{headers})).json();
+  const first=sections.find((item:{kind:string})=>item.kind==='subgroup');const group=first.id;
+  await selectSubgroup(page,group);
   await page.getByRole('button',{name:'Resultados siguientes de repuestos',exact:true}).click();
   await expect(page).toHaveURL(/pagina=2/);
   await expect(page.locator('.part-row .position')).toHaveText(Array.from({length:10},(_,i)=>String(i+11)));
   const filteredUrl=page.url();await page.reload();
-  await expect(page.getByLabel('Grupo o subgrupo')).toHaveValue(group!);
+  await expect(page.getByRole('combobox',{name:'Subgrupo',exact:true})).toHaveValue(first.title);
   await expect(page.getByRole('navigation',{name:'Paginación de repuestos'})).toContainText('Página 2 de');
   await page.getByRole('button',{name:'Cambiar manual',exact:true}).click();await page.getByRole('dialog',{name:'Seleccionar manual'}).getByRole('button',{name:'Seleccionar Dana Spicer — Transmission R32362-633',exact:true}).click();const secondUrl=page.url();expect(secondUrl).not.toContain(new URL(firstUrl).pathname);
-  await page.goBack();await expect(page).toHaveURL(filteredUrl);await expect(page.getByLabel('Grupo o subgrupo')).toHaveValue(group!);
+  await page.goBack();await expect(page).toHaveURL(filteredUrl);await expect(page.getByRole('combobox',{name:'Subgrupo',exact:true})).toHaveValue(first.title);
   await page.goForward();await expect(page).toHaveURL(secondUrl);
   await page.getByLabel('Buscar repuesto').fill('GEAR');await page.getByLabel('Registros por página de repuestos',{exact:true}).selectOption('20');
   await page.reload();await expect(page.getByLabel('Buscar repuesto')).toHaveValue('GEAR');await expect(page.getByLabel('Registros por página de repuestos',{exact:true})).toHaveValue('20');

@@ -1,7 +1,11 @@
 .env
 .env.*
 !.env.example
+!.env.pilot.example
 sources.local.json
+sources.pilot.local.json
+supabase/.temp/
+supabase/.branches/
 data/
 node_modules/
 dist/

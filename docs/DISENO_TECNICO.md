@@ -27,7 +27,7 @@ erDiagram
 
 Las claves de apariciones y secciones son UUID deterministas de manual, versión y clave de origen. La versión incorpora hashes de SQLite y PDF y versión del adaptador. Al cambiar una fuente se genera otra versión; las listas anteriores conservan sus referencias y copias de datos. Solo una versión por código de manual queda vigente, sin borrar versiones históricas.
 
-BTI: grupo principal → entrada del índice identificada por su ID/página → apariciones. Se conservan las 349 entradas del índice, incluidas continuaciones y repeticiones. En el selector se muestra el contexto del grupo y el orden de la entrada. No se pretende inferir automáticamente una jerarquía adicional de conjuntos que no está expresada de forma inequívoca en la base.
+BTI: grupo principal → entrada del índice identificada por su ID/página → apariciones. Se conservan las 349 entradas del índice, incluidas continuaciones y repeticiones. En el selector se muestra el contexto del grupo y las páginas PDF de la entrada. No se pretende inferir automáticamente una jerarquía adicional de conjuntos que no está expresada de forma inequívoca en la base.
 
 Dana: subgrupo → apariciones; `section_pages` conserva sus páginas múltiples. Metadatos del manual, recomendaciones de stock y especificaciones de bridas se preservan en JSON estructurado sin una pantalla especializada inicial.
 
@@ -96,8 +96,8 @@ Los PDF se guardan en Storage privado. La aplicación pide una URL firmada al ab
 
 ## Límites explícitos de esta versión local
 
-- Búsqueda por código/descripción dentro del manual activo; búsqueda global entre manuales pendiente.
-- Navegación inicial con selector de grupo/subgrupo; un árbol visual expandible queda pendiente de revisión de experiencia.
+- Búsqueda por N/P, descripción o título del subgrupo dentro del manual activo; búsqueda global de piezas entre manuales pendiente. La búsqueda es parcial y no distingue mayúsculas; los caracteres de comodín se tratan literalmente. El modo local usa una subconsulta de secciones y el cliente Supabase busca los IDs de subgrupos coincidentes para combinarlos con N/P y descripción, antes de contar/ordenar/paginar.
+- Navegación con dos selectores con búsqueda, según la estructura del manual. Grupo principal filtra todas las secciones hijas y Subgrupo limita a una entrada concreta. No se infieren niveles adicionales que no estén expresados en los datos.
 - Tailwind y componentes React propios; aún no se incorporó el catálogo de componentes shadcn/ui.
 - Historial: creador, último editor y revisión; no hay auditoría completa de cada cambio.
 - La duplicación revalida la condición cotizable del origen. Si una clasificación cambia entre versiones futuras, deberá revisarse ese caso antes de importar cambios.
@@ -111,3 +111,5 @@ La biblioteca consulta los metadatos de manuales vigentes, filtra en el cliente 
 La migración `202610270009_manual_library.sql` amplía `manuals` sin cambiar UUID, versiones ni relaciones de piezas/listas. La identificación se conserva en `sources.example.json` y en el manifiesto privado; el importador la incluye en el seed y puede actualizarla al reimportar. Para nuevos manuales se deben completar `manual_class`, `equipment_type`, `model`, `part_number`, `part_number_applicable`, `document_code`, `edition_revision` y `search_aliases`, además de configurar el adaptador de su estructura fuente.
 
 BTI queda como marca BTI, clase Equipo, tipo Mining Scaler, modelo VPS25 y N/P no aplicable (`part_number_applicable=false`). DANA SPICER queda como clase Componente, tipo Eje Transmisión, modelo R32362-633 y N/P 4266660. Los códigos de documento y revisiones ausentes se almacenan como `null` y se muestran como Sin código/Sin revisión; no se inventan identificadores. Los alias permiten buscar DANA-SPICER o DANASPICER usando la marca canónica DANA SPICER. La clasificación no establece compatibilidades automáticas entre equipos y componentes.
+
+El filtro de grupo se aplica antes del conteo y la paginación, tanto en el adaptador local como en el cliente Supabase. Las opciones utilizan `sections` y `section_pages`; la consulta en Supabase pagina la lectura de secciones para evitar truncarla en 1.000 registros. No se requiere una migración ni modificar los SQLite originales para esta navegación.

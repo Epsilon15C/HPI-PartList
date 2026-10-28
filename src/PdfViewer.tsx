@@ -2,13 +2,18 @@ import {useEffect,useRef,useState} from 'react';
 import {ChevronLeft,ChevronRight,Minus,Plus,X} from 'lucide-react';
 import type {Manual} from './types';
 import {pdfUrl} from './api';
+import PdfDemoNotice,{availablePdfPages,hasDemoPdf} from './PdfDemoNotice';
 
 export default function PdfViewer({manual,initialPage,onClose}:{manual:Manual;initialPage:number;onClose:()=>void}) {
   const [page,setPage]=useState(initialPage), [zoom,setZoom]=useState(1.25);
   const [error,setError]=useState(''), [busy,setBusy]=useState(true);
   const [document,setDocument]=useState<import('pdfjs-dist').PDFDocumentProxy|null>(null);
   const canvas=useRef<HTMLCanvasElement>(null);
+  const availablePages=availablePdfPages(manual);
+  const unavailable=page<1||page>availablePages;
   useEffect(()=>{
+    if(unavailable){setBusy(false);setError('');return;}
+    setBusy(true);setError('');setDocument(null);
     let disposed=false;
     let task:import('pdfjs-dist').PDFDocumentLoadingTask|undefined;
     void (async()=>{
@@ -24,8 +29,9 @@ export default function PdfViewer({manual,initialPage,onClose}:{manual:Manual;in
       } catch(e) {if(!disposed) {setError((e as Error).message);setBusy(false);}}
     })();
     return ()=>{disposed=true;void task?.destroy();};
-  },[manual.id]);
+  },[manual.id,unavailable]);
   useEffect(()=>{
+    if(unavailable){setBusy(false);setError('');return;}
     if(!document || !canvas.current) return;
     let disposed=false;
     let render:import('pdfjs-dist').RenderTask|undefined;
@@ -44,11 +50,12 @@ export default function PdfViewer({manual,initialPage,onClose}:{manual:Manual;in
       } catch(e) {if(!disposed) {setError((e as Error).message);setBusy(false);}}
     })();
     return ()=>{disposed=true;render?.cancel();};
-  },[document,page,zoom]);
+  },[document,page,zoom,unavailable]);
   useEffect(()=>{const handler=(e:KeyboardEvent)=>{if(e.key==='Escape')onClose();};window.addEventListener('keydown',handler);return()=>window.removeEventListener('keydown',handler);},[onClose]);
   return <div className="modal-backdrop"><section className="pdf-dialog" role="dialog" aria-modal="true" aria-label="Manual PDF">
-    <header><div><small>MANUAL ORIGINAL</small><h2>{manual.title}</h2></div><button autoFocus onClick={onClose} aria-label="Cerrar visor"><X size={20}/></button></header>
-    <div className="pdf-toolbar"><button disabled={page<=1} onClick={()=>setPage(p=>p-1)} aria-label="Página anterior"><ChevronLeft size={16}/></button><span>Página PDF {page} de {manual.pdf_page_count}</span><button disabled={page>=manual.pdf_page_count} onClick={()=>setPage(p=>p+1)} aria-label="Página siguiente"><ChevronRight size={16}/></button><button onClick={()=>setZoom(z=>Math.max(.5,z-.25))} aria-label="Reducir zoom"><Minus size={16}/></button><span>{Math.round(zoom*100)}%</span><button onClick={()=>setZoom(z=>Math.min(3,z+.25))} aria-label="Aumentar zoom"><Plus size={16}/></button></div>
-    <div className="pdf-body">{busy&&<p role="status">Cargando página…</p>}{error&&<p role="alert" className="error">{error}</p>}<canvas ref={canvas}/></div>
+    <header><div><small>{hasDemoPdf(manual)?'PDF DE DEMOSTRACIÓN':'MANUAL ORIGINAL'}</small><h2>{manual.title}</h2></div><button autoFocus onClick={onClose} aria-label="Cerrar visor"><X size={20}/></button></header>
+    <PdfDemoNotice manual={manual}/>
+    <div className="pdf-toolbar"><button disabled={unavailable||page<=1} onClick={()=>setPage(p=>p-1)} aria-label="Página anterior"><ChevronLeft size={16}/></button><span>Página PDF {page} de {manual.pdf_page_count}</span><button disabled={unavailable||page>=availablePages} onClick={()=>setPage(p=>p+1)} aria-label="Página siguiente"><ChevronRight size={16}/></button><button disabled={unavailable} onClick={()=>setZoom(z=>Math.max(.5,z-.25))} aria-label="Reducir zoom"><Minus size={16}/></button><span>{Math.round(zoom*100)}%</span><button disabled={unavailable} onClick={()=>setZoom(z=>Math.min(3,z+.25))} aria-label="Aumentar zoom"><Plus size={16}/></button></div>
+    <div className="pdf-body">{unavailable?<div className="pdf-unavailable" role="status"><h3>{hasDemoPdf(manual)?'Página no incluida en el PDF de demostración':'Página fuera del documento'}</h3><p>La página {page} pertenece al catálogo completo. El PDF disponible contiene las páginas 1–{availablePages}.</p><button onClick={()=>setPage(availablePages)}>Ver última página disponible</button></div>:<>{busy&&<p role="status">Cargando página…</p>}{error&&<p role="alert" className="error">{error}</p>}</>}<canvas hidden={unavailable||busy||Boolean(error)} ref={canvas}/></div>
   </section></div>;
 }
