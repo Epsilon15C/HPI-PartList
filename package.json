@@ -6,6 +6,7 @@
   "scripts": {
     "pilot:prepare": "node scripts/prepare-pilot.mjs",
     "pilot:verify": "node scripts/verify-pilot.mjs",
+    "pages:prepare": "npm run build -- --mode pilot && node scripts/check-pages-build.mjs && python scripts/package_pages.py",
     "test:db": "node --test tests/database.test.mjs tests/local-migrations.test.mjs",
     "test:import": "python -m unittest discover -s tests -p test_*.py -v",
     "dev": "vite",

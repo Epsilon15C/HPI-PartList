@@ -1,5 +1,7 @@
 # Cuentas reales para probar el piloto
 
+La aplicación publicada está en https://partes-piloto.pages.dev. Las cuentas habilitadas pueden ingresar desde otras computadoras sin ejecutar el servidor local.
+
 La cuenta del panel de Supabase administra el proyecto; las cuentas de la aplicación se crean aparte en Supabase Auth. Cada persona debe tener su propia cuenta para comprobar el bloqueo de edición compartida.
 
 ## Crear dos cuentas de prueba

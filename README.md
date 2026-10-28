@@ -1,6 +1,6 @@
 # Partes — Manuales y listas para cotizar
 
-Aplicación web en desarrollo, con los manuales BTI VPS SCALER y Dana R32362-633. Los archivos originales se abren exclusivamente para lectura. No se han publicado documentos ni creado servicios en la nube.
+Aplicación web con los manuales BTI VPS SCALER y Dana R32362-633. Piloto publicado en [Cloudflare Pages](https://partes-piloto.pages.dev), con datos y PDF privados en Supabase. Requiere una cuenta habilitada. El BTI conserva el catálogo completo y utiliza un PDF de demostración de páginas 1–400. Los archivos originales se abren exclusivamente para lectura.
 
 ## Inicio local
 
