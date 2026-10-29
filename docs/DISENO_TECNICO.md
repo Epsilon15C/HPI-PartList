@@ -113,3 +113,7 @@ La migración `202610270009_manual_library.sql` amplía `manuals` sin cambiar UU
 BTI queda como marca BTI, clase Equipo, tipo Mining Scaler, modelo VPS25 y N/P no aplicable (`part_number_applicable=false`). DANA SPICER queda como clase Componente, tipo Eje Transmisión, modelo R32362-633 y N/P 4266660. Los códigos de documento y revisiones ausentes se almacenan como `null` y se muestran como Sin código/Sin revisión; no se inventan identificadores. Los alias permiten buscar DANA-SPICER o DANASPICER usando la marca canónica DANA SPICER. La clasificación no establece compatibilidades automáticas entre equipos y componentes.
 
 El filtro de grupo se aplica antes del conteo y la paginación, tanto en el adaptador local como en el cliente Supabase. Las opciones utilizan `sections` y `section_pages`; la consulta en Supabase pagina la lectura de secciones para evitar truncarla en 1.000 registros. No se requiere una migración ni modificar los SQLite originales para esta navegación.
+
+## Organización del frontend
+
+El frontend se organiza por funcionalidades y separa consultas, borrador, autoguardado, permisos y comandos. Las responsabilidades y reglas de dependencia se describen en [ESTRUCTURA_CODIGO.md](ESTRUCTURA_CODIGO.md). La reorganización conserva las rutas, contratos RPC y políticas descritos en este documento.

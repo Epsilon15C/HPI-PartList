@@ -60,3 +60,9 @@ Storage piloto: PDF BTI demo (400 páginas) y DANA (46 páginas) subidos a sus r
 Cloudflare Pages: compilación estática del piloto verificada, fallback SPA incluido y ZIP de publicación generado (solo frontend). Acceso anónimo muestra login en raíz, manuales, listas y URL de edición sin errores de JavaScript. Wrangler disponible pero sin sesión de Cloudflare al preparar el paquete; publicación pendiente de autorización de la cuenta. Guía: `docs/PUBLICACION_CLOUDFLARE.md`.
 
 Piloto publicado y verificado en https://partes-piloto.pages.dev (Cloudflare Pages, proyecto partes-piloto, rama main). Se verificaron HTTPS, formulario de ingreso sin sesión, rutas directas, coincidencia SHA-256 de los siete archivos estáticos publicados y comunicación del navegador con Supabase Auth. Site URL configurada al dominio público; signup permanece desactivado. El acceso con credenciales de usuarios existentes queda para validación de los participantes. Evidencia: `data/pilot/cloudflare-publication-status.json`.
+
+## Reorganización del frontend — 29 de octubre de 2026
+
+Aplicada la organización por funcionalidades descrita en `docs/ESTRUCTURA_CODIGO.md`, con hooks separados para sesión, consultas, borrador, autoguardado, permisos, selección y comandos. Se reemplazó el contexto general por contratos de catálogo, listado y editor. Se añadió Prettier y comprobación de importaciones sin uso.
+
+TypeScript, formato, compilación piloto y las 13 pruebas de navegador pasaron. Publicado en el proyecto existente de Cloudflare Pages (`a324ddd7-1200-41b7-b387-be648e9da96e`); siete archivos verificados por SHA-256 y rutas públicas de manuales/listas/edición comprobadas sin sesión. No hubo migraciones ni cambios de datos o permisos en Supabase.

@@ -65,7 +65,10 @@ La configuración de navegador usa Edge instalado en Windows. En otros equipos p
 - `scripts/import_manuals.py`: adaptadores BTI/Dana, auditoría y generación de seed.
 - `supabase/migrations/`: catálogo, políticas, listas y funciones transaccionales.
 - `src/`: interfaz y cliente de datos local/Supabase.
-- `src/router.tsx` y `src/pages/`: rutas y páginas de manuales, solicitudes y revisión.
+- `src/app/`: rutas, diseño y composición de pantallas.
+- `src/features/`: autenticación, manuales y listas de repuestos.
+- `src/shared/`, `src/lib/` y `src/styles/`: elementos comunes, conexiones y estilos.
+- `docs/ESTRUCTURA_CODIGO.md`: responsabilidades, dependencias y comandos de mantenimiento.
 - `scripts/local-server.mjs`: adaptador exclusivo del servidor de desarrollo; no forma parte del paquete web publicado.
 
 `sources.local.json`, `.env`, `data/`, los PDF y los SQLite no se incluyen en el control de versiones. El reporte resumido no incluye las rutas absolutas del usuario; el JSON privado contiene excepciones detalladas y datos originales.
