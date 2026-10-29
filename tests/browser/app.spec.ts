@@ -1,3 +1,4 @@
+import {selectSubgroup} from './section-helpers';
 import {test,expect} from '@playwright/test';
 import type {Page} from '@playwright/test';
 async function openFirstManual(page:Page){const response=await page.request.get('/__local/manuals',{headers:{'X-Local-User':'10000000-0000-4000-8000-000000000001'}});const manuals=await response.json();await page.goto('/manuales/'+manuals[0].id);}
@@ -29,7 +30,7 @@ test('compact desktop columns preserve details and keep actions visible while sc
   expect(bounds!.height).toBeLessThanOrEqual(64);
   await expect(row.locator('td').nth(1)).toContainText('HK-00087');
   await expect(row.locator('td').nth(2)).toContainText('Hose Kit');
-  await expect(row.locator('td').nth(3)).toContainText('Steer Cylinders Installation');
+  await expect(row.locator('.subgroup-text')).toContainText('Steer Cylinders Installation');
   const detail=row.getByRole('button',{name:/Ver detalle/});
   await detail.focus();
   await page.keyboard.press('Enter');
@@ -195,7 +196,7 @@ test('review opens the correct page for an uncategorized item and the latest add
   await expect(page.locator('.review-item[data-focused="true"] .position')).toHaveText('11');
   await page.getByRole('button',{name:'Cerrar consulta',exact:true}).click();
   await row.getByRole('button',{name:'Editar',exact:true}).click();await page.getByRole('button',{name:'Agregar repuestos',exact:true}).click();
-  const next=source.data[11];await page.getByLabel('Grupo o subgrupo').selectOption(next.section_id);
+  const next=source.data[11];await selectSubgroup(page,next.section_id);
   await page.getByLabel('Buscar repuesto').fill(next.part_number);
   await page.getByRole('button',{name:'Agregar '+next.part_number,exact:true}).first().click();
   await page.getByRole('button',{name:'Ver ítem agregado',exact:true}).click();

@@ -1,6 +1,6 @@
 # Partes — Manuales y listas para cotizar
 
-Aplicación web en desarrollo, con los manuales BTI VPS SCALER y Dana R32362-633. Los archivos originales se abren exclusivamente para lectura. No se han publicado documentos ni creado servicios en la nube.
+Aplicación web con los manuales BTI VPS SCALER y Dana R32362-633. Piloto publicado en [Cloudflare Pages](https://partes-piloto.pages.dev), con datos y PDF privados en Supabase. Requiere una cuenta habilitada. El BTI conserva el catálogo completo y utiliza un PDF de demostración de páginas 1–400. Los archivos originales se abren exclusivamente para lectura.
 
 ## Inicio local
 
@@ -16,11 +16,13 @@ El modo local se activa solo en el servidor de desarrollo cuando no hay `VITE_SU
 
 Los datos locales persisten en `data/local-postgres/`, separado de los SQLite y PDF originales. No son almacenamiento sin conexión del navegador: se necesita el servidor local activo. Las migraciones SQL, las restricciones y las operaciones RPC son las mismas que se aplicarán en Supabase. El adaptador local de Auth/Storage solo simula contratos para desarrollo y no sustituye esos servicios.
 
+El arranque comprueba que las migraciones aplicadas no hayan cambiado. Los saltos de línea LF y CRLF se consideran equivalentes para permitir trabajar entre editores de Windows. Si aparece un cambio real, debe restaurarse la migración original y agregar otra para el ajuste; no borrar la base local ni alterar el historial para omitir la comprobación.
+
 ## Qué puedes probar
 
 - Catálogo de ambos manuales con 4.547 registros de origen.
 - Biblioteca compacta con búsqueda por identificación, filtros de marca/clase/tipo/modelo y bloques de 10, 20 o 40 manuales. Cada consulta abre un solo catálogo; el selector permite cambiar de manual conservando la lista activa.
-- Selección de subgrupo por su contexto y búsqueda parcial por N/P o descripción.
+- Selectores con búsqueda de grupo principal y subgrupo, adaptados a la jerarquía de cada manual y con referencias de página PDF. La selección y la búsqueda parcial por N/P, descripción o subgrupo se combinan antes de contar y paginar resultados.
 - Consulta de notas y filas informativas; estas no se agregan como piezas cotizables.
 - PDF original abierto en la página física indicada.
 - Creación, consulta, edición, eliminación y duplicación de listas compartidas.
@@ -63,12 +65,17 @@ La configuración de navegador usa Edge instalado en Windows. En otros equipos p
 - `scripts/import_manuals.py`: adaptadores BTI/Dana, auditoría y generación de seed.
 - `supabase/migrations/`: catálogo, políticas, listas y funciones transaccionales.
 - `src/`: interfaz y cliente de datos local/Supabase.
-- `src/router.tsx` y `src/pages/`: rutas y páginas de manuales, solicitudes y revisión.
+- `src/app/`: rutas, diseño y composición de pantallas.
+- `src/features/`: autenticación, manuales y listas de repuestos.
+- `src/shared/`, `src/lib/` y `src/styles/`: elementos comunes, conexiones y estilos.
+- `docs/ESTRUCTURA_CODIGO.md`: responsabilidades, dependencias y comandos de mantenimiento.
 - `scripts/local-server.mjs`: adaptador exclusivo del servidor de desarrollo; no forma parte del paquete web publicado.
 
 `sources.local.json`, `.env`, `data/`, los PDF y los SQLite no se incluyen en el control de versiones. El reporte resumido no incluye las rutas absolutas del usuario; el JSON privado contiene excepciones detalladas y datos originales.
 
 ## Preparación futura de Supabase
+
+La preparación local del piloto está disponible con `npm run pilot:prepare` y `npm run pilot:verify`. Genera un paquete privado independiente en `data/pilot/`, sin cambiar los datos locales ni escribir en la nube. Ver `docs/PREPARACION_PILOTO.md` para incorporar el PDF optimizado y regenerar sus identificadores y rutas antes de cargarlo.
 
 1. Crear un proyecto, desactivar el registro público y habilitar únicamente cuentas autorizadas.
 2. Aplicar las migraciones en orden con permisos de propietario.

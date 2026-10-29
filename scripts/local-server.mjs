@@ -3,7 +3,7 @@ import { PGlite } from '@electric-sql/pglite';
 import { readFile, stat, mkdir } from 'node:fs/promises';
 import { createReadStream } from 'node:fs';
 import { resolve } from 'node:path';
-import { createHash } from 'node:crypto';
+import { migrationFingerprint, matchesMigrationFingerprint } from './migration-fingerprint.mjs';
 
 export const localUsers = [
   { id: '10000000-0000-4000-8000-000000000001', name: 'Ana · pruebas' },
@@ -31,11 +31,11 @@ export async function openLocalDb(directory = 'data/local-postgres') {
       grant usage on schema storage to authenticated;
       grant select on storage.objects to authenticated;`);
   }
-  for (const name of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql', '202610260005_list_codes.sql', '202610260006_list_code_prefix.sql', '202610260007_list_ot.sql', '202610260008_item_categories.sql', '202610270009_manual_library.sql']) {
+  for (const name of ['202610260001_catalog.sql', '202610260002_lists.sql', '202610260003_export.sql', '202610260004_part_order.sql', '202610260005_list_codes.sql', '202610260006_list_code_prefix.sql', '202610260007_list_ot.sql', '202610260008_item_categories.sql', '202610270009_manual_library.sql', '202610280010_demo_pdf.sql']) {
     const sql = await readFile(resolve('supabase/migrations', name), 'utf8');
-    const sha = createHash('sha256').update(sql).digest('hex');
+    const sha = migrationFingerprint(sql);
     const old = applied.find(row => row.name === name);
-    if (old && old.sha !== sha) throw new Error(`La migración ${name} cambió. Usa una nueva migración; no modifiques una aplicada.`);
+    if (old && !matchesMigrationFingerprint(sql, old.sha)) throw new Error(`La migración ${name} cambió. Usa una nueva migración; no modifiques una aplicada.`);
     if (!old) {
       await db.exec(sql);
       await db.query('insert into private.local_migrations values ($1,$2)', [name, sha]);
@@ -137,7 +137,8 @@ export function localDevelopmentPlugin() {
             const params = url.searchParams;
             switch (url.pathname) {
               case '/__local/manuals': return (await tx.query('select * from public.manuals where is_current order by title')).rows;
-              case '/__local/sections': return (await tx.query('select * from public.sections where manual_id=$1 order by sort_order', [params.get('manual')])).rows;
+              case '/__local/sections': return (await tx.query(`select s.*,array(select p.pdf_page from public.section_pages p where p.section_id=s.id order by p.pdf_page) as pdf_pages
+                from public.sections s where s.manual_id=$1 order by s.sort_order`, [params.get('manual')])).rows;
               case '/__local/lists': return (await tx.query('select * from public.quotation_lists order by updated_at desc')).rows;
               case '/__local/quote': return (await tx.query('select * from public.quotation_lists where list_code=$1',[params.get('code')])).rows[0]||null;
               case '/__local/items': return (await tx.query('select * from public.quotation_list_items where list_id=$1 order by sort_order', [params.get('list')])).rows;
@@ -148,9 +149,17 @@ export function localDevelopmentPlugin() {
                 const values = [params.get('manual')];
                 const where = ['manual_id=$1'];
                 if (params.get('section')) { values.push(params.get('section')); where.push(`section_id=$${values.length}`); }
+                if (params.get('group')) {
+                  values.push(params.get('group'));
+                  where.push(`exists(select 1 from public.sections s where s.id=part_occurrences.section_id
+                    and s.manual_id=part_occurrences.manual_id and (s.parent_id=$${values.length} or s.id=$${values.length}))`);
+                }
                 if (params.get('q')) {
                   values.push(params.get('q'));
-                  where.push(`(strpos(lower(part_number),lower($${values.length}))>0 or strpos(lower(description),lower($${values.length}))>0)`);
+                  where.push(`(strpos(lower(part_number),lower($${values.length}))>0 or strpos(lower(description),lower($${values.length}))>0
+                    or exists (select 1 from public.sections s where s.id=part_occurrences.section_id
+                      and s.manual_id=part_occurrences.manual_id and s.kind='subgroup'
+                      and strpos(lower(s.title),lower($${values.length}))>0))`);
                 }
                 const clause = where.join(' and ');
                 const count = (await tx.query(`select count(*)::int as n from public.part_occurrences where ${clause}`, values)).rows[0].n;

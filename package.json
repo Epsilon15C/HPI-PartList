@@ -4,12 +4,18 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:db": "node --test tests/database.test.mjs",
+    "pilot:prepare": "node scripts/prepare-pilot.mjs",
+    "pilot:verify": "node scripts/verify-pilot.mjs",
+    "pages:prepare": "npm run build -- --mode pilot && node scripts/check-pages-build.mjs && python scripts/package_pages.py",
+    "test:db": "node --test tests/database.test.mjs tests/local-migrations.test.mjs",
     "test:import": "python -m unittest discover -s tests -p test_*.py -v",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "format": "prettier --write src",
+    "format:check": "prettier --check src",
+    "test:browser": "playwright test"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
@@ -19,6 +25,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.1.2",
+    "prettier": "3.9.10",
     "tailwindcss": "^4.3.3",
     "typescript": "^7.0.2",
     "vite": "^8.3.5"

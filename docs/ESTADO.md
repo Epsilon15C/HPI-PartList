@@ -15,10 +15,13 @@ Actualizado: 27 de octubre de 2026.
 - Navegación SPA con React Router: URLs de manuales, solicitudes, consulta, edición y agregado; pantallas separadas y diseño común.
 - Filtros y paginación en URL, acceso directo, recuperación de sesión de edición al recargar y estados para rutas/registros inexistentes.
 - Biblioteca de manuales con identificación suministrada por el usuario, búsqueda tolerante a acentos/separadores, filtros combinables y paginación 10/20/40; consulta individual y selector de manual que conserva la lista en edición.
+- Escala tipográfica compartida en rem: formularios y texto general 15 px, tablas/acciones 13 px, metadatos 12 px y títulos 18–30 px (con tamaño base predeterminado). Contraste reforzado de textos secundarios y columnas/diálogos ajustados a la nueva escala.
 - Espacio de trabajo de lista con actividades Agregar repuestos y Revisar lista a todo el ancho.
 - Confirmación de adición, cantidades seleccionadas en catálogo y deshacer la última adición.
 - Modal explícito para duplicados y soporte de líneas independientes con categorías diferentes.
 - Cierre con guardar/continuar/descartar, guardado previo a exportación y aviso opcional de categorías pendientes.
+
+- Selectores con búsqueda de grupo principal y subgrupo, filtro de grupo completo, páginas PDF para distinguir entradas y compatibilidad con manuales sin grupo principal.
 
 ## Validación
 
@@ -30,10 +33,13 @@ Actualizado: 27 de octubre de 2026.
 - Pruebas de rutas: recarga de filtros y páginas, Atrás/Adelante con guardado/cancelación/descarte, fallo de guardado sin abandonar la URL, consulta sin bloqueo, recuperación al recargar y exclusión de otra pestaña.
 - Pruebas de biblioteca: metadatos BTI/DANA, búsqueda por N/P y alias, filtros al recargar y volver, simulación de 50 manuales en navegador y cambio entre catálogos conservando una lista. La simulación no agrega manuales a la base real.
 - Capturas de escritorio y móvil revisadas visualmente. La tabla mantiene desplazamiento horizontal en pantallas pequeñas.
+- Revisión de tipografía en biblioteca, catálogo y editor; apertura/cierre del selector con texto al 200 % y comprobación de ancho a 390 px. Esto no constituye una auditoría completa de conformidad WCAG.
 
 PGlite ejecuta PostgreSQL embebido con contratos mínimos de Auth y Storage simulados. Estas pruebas no equivalen a demostrar concurrencia multiconexión, disponibilidad en nube ni seguridad completa del despliegue final.
 
 ## Próximos hitos
+
+Preparación del piloto (28 de octubre de 2026): paquete privado independiente en `data/pilot`, manifiesto de PDF/rutas, plantilla de variables sin credenciales y comandos de generación/verificación disponibles. La prueba en memoria aplica las nueve migraciones cronológicamente, repite el seed, comprueba conteos/permisos y confirma que no hay usuarios ni listas de prueba en el paquete. Posteriormente se autorizó el PDF parcial de demostración y se incorporó al paquete conservando el catálogo completo; no se creó ni configuró un proyecto Supabase.
 
 1. Revisar la experiencia local con el usuario y validar muestras contra las páginas originales.
 2. Completar búsqueda global, navegación visual y ajustes derivados de uso real.
@@ -42,3 +48,21 @@ PGlite ejecuta PostgreSQL embebido con contratos mínimos de Auth y Storage simu
 5. Implementar/probar respaldo-restauración, revisar consumo y publicar en Cloudflare Pages.
 
 E1: auditoría automatizada disponible; revisión visual completa de muestras pendiente. E2: modelo y flujo implementados; validación de experiencia pendiente. E3–E6: base y flujo local implementados, integración real pendiente. E7–E8: no finalizados. Las horas originales son una estimación de planificación, no horas ya consumidas ni fases certificadas como cerradas.
+
+Demostración BTI aprobada: catálogo completo con PDF parcial de páginas 1–400. Metadatos de disponibilidad, aviso y estado de página ausente implementados; paquete regenerable sin modificar el catálogo local. Esta excepción intencional de demostración reemplaza el pendiente de PDF completo para el piloto, pero no equivale a disponer de las 722 páginas en la nube.
+
+Proyecto piloto `ohfeqvptgxgxqpwrlose` vinculado mediante CLI 2.122.0. Revisión remota: sin migraciones aplicadas, diez pendientes en dry-run y sin objetos de aplicación en conflicto. Auth/Storage disponibles. Paquete local validado nuevamente; resultado privado en `data/pilot/migration-review.json`. Las migraciones, catálogo y PDF todavía no se cargaron al proyecto.
+
+Supabase piloto: diez migraciones aplicadas y catálogo importado/verificado (2 manuales, 4.547 registros, 390 secciones). BTI conserva 722 páginas de catálogo con 400 disponibles en PDF demo. RLS, permisos de tablas/RPC, bucket privado y rechazo anónimo comprobados en el servicio real. Las cuentas habilitadas y los objetos PDF todavía no se han cargado. Evidencia privada: `data/pilot/deployment-status.json`. La importación utiliza INSERT en lotes de 250 filas dentro de una transacción.
+
+Storage piloto: PDF BTI demo (400 páginas) y DANA (46 páginas) subidos a sus rutas privadas. Descarga administrativa y comparación SHA-256 aprobadas para ambos; URLs públicas rechazan acceso. Vista previa local iniciada en modo piloto conectado a Supabase. Quedan creación/habilitación de cuentas y pruebas con sesión real. Guía: `docs/CUENTAS_PILOTO.md`; evidencia privada: `data/pilot/storage-status.json`.
+
+Cloudflare Pages: compilación estática del piloto verificada, fallback SPA incluido y ZIP de publicación generado (solo frontend). Acceso anónimo muestra login en raíz, manuales, listas y URL de edición sin errores de JavaScript. Wrangler disponible pero sin sesión de Cloudflare al preparar el paquete; publicación pendiente de autorización de la cuenta. Guía: `docs/PUBLICACION_CLOUDFLARE.md`.
+
+Piloto publicado y verificado en https://partes-piloto.pages.dev (Cloudflare Pages, proyecto partes-piloto, rama main). Se verificaron HTTPS, formulario de ingreso sin sesión, rutas directas, coincidencia SHA-256 de los siete archivos estáticos publicados y comunicación del navegador con Supabase Auth. Site URL configurada al dominio público; signup permanece desactivado. El acceso con credenciales de usuarios existentes queda para validación de los participantes. Evidencia: `data/pilot/cloudflare-publication-status.json`.
+
+## Reorganización del frontend — 29 de octubre de 2026
+
+Aplicada la organización por funcionalidades descrita en `docs/ESTRUCTURA_CODIGO.md`, con hooks separados para sesión, consultas, borrador, autoguardado, permisos, selección y comandos. Se reemplazó el contexto general por contratos de catálogo, listado y editor. Se añadió Prettier y comprobación de importaciones sin uso.
+
+TypeScript, formato, compilación piloto y las 13 pruebas de navegador pasaron. Publicado en el proyecto existente de Cloudflare Pages (`a324ddd7-1200-41b7-b387-be648e9da96e`); siete archivos verificados por SHA-256 y rutas públicas de manuales/listas/edición comprobadas sin sesión. No hubo migraciones ni cambios de datos o permisos en Supabase.

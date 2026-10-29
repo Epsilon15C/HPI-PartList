@@ -1,0 +1,35 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync,existsSync} from 'node:fs';
+const headers={'X-Local-User':'10000000-0000-4000-8000-000000000001'};
+
+test('demo PDF preserves the complete catalog and handles missing pages without a PDF error',async({page})=>{
+  test.skip(!existsSync('sources.pilot.local.json'),'Pilot PDF source not configured');
+  const source=JSON.parse(readFileSync('sources.pilot.local.json','utf8')).manuals.find((item:{demo_pdf?:string})=>item.demo_pdf);
+  test.skip(!source?.demo_pdf||!existsSync(source.demo_pdf),'Demo PDF not available on this machine');
+  const manuals=await (await page.request.get('/__local/manuals',{headers})).json();
+  const bti=manuals.find((item:{code:string})=>item.code===source.code);
+  const catalog=JSON.parse(readFileSync('data/generated/catalog.json','utf8')).find((item:{manual:{code:string}})=>item.manual.code===source.code);
+  const far=catalog.part_occurrences.find((item:{pdf_page:number;classification:string})=>item.pdf_page>400&&item.classification==='part');
+  const errors:string[]=[];page.on('pageerror',error=>errors.push(error.message));
+  await page.route('**/__local/manuals',route=>route.fulfill({json:manuals.map((item:{id:string})=>item.id===bti.id?{...item,pdf_available_page_count:400}:item)}));
+  let pdfRequests=0;
+  await page.route('**/__local/pdf/'+source.code,async route=>{pdfRequests++;await route.fulfill({path:source.demo_pdf,contentType:'application/pdf'});});
+  await page.goto('/manuales/'+bti.id);
+  await expect(page.locator('.catalog-panel .pdf-demo-notice')).toContainText('páginas 1–400');
+  await expect(page.locator('.table-caption')).toContainText('4,145 registros');
+  await page.goto('/manuales/'+bti.id+'?'+new URLSearchParams({grupo:far.section_id,q:far.part_number}));
+  await page.getByRole('button',{name:'PDF '+far.pdf_page,exact:true}).first().click();
+  const dialog=page.getByRole('dialog',{name:'Manual PDF'});
+  await expect(dialog.getByRole('heading',{name:'Página no incluida en el PDF de demostración',exact:true})).toBeVisible();
+  await expect(dialog.locator('canvas')).toBeHidden();expect(pdfRequests).toBe(0);
+  await page.screenshot({path:'test-results/demo-pdf-unavailable.png',fullPage:true});
+  await dialog.getByRole('button',{name:'Ver última página disponible',exact:true}).click();
+  await expect(dialog.getByText('Página PDF 400 de 722',{exact:true})).toBeVisible();
+  await expect(dialog.locator('canvas')).toBeVisible({timeout:30000});
+  await expect(dialog.getByRole('button',{name:'Página siguiente',exact:true})).toBeDisabled();
+  await page.screenshot({path:'test-results/demo-pdf-page400.png',fullPage:true});
+  await dialog.getByRole('button',{name:'Página anterior',exact:true}).click();
+  await expect(dialog.getByText('Página PDF 399 de 722',{exact:true})).toBeVisible();
+  await expect(dialog.locator('canvas')).toBeVisible();await dialog.getByRole('button',{name:'Cerrar visor',exact:true}).click();
+  expect(errors).toEqual([]);
+});

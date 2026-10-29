@@ -74,17 +74,34 @@ def normalize(source, pdf_info=None):
     pdf = Path(source["pdf"]).absolute()
     db_hash = digest(db)
     info = pdf_info if pdf_info is not None else pdf_metadata(pdf)
+    demo_pdf = Path(source['demo_pdf']).absolute() if source.get('demo_pdf') else None
+    demo_info = None
+    if demo_pdf:
+        demo_info = pdf_metadata(demo_pdf)
+        if not 0 < demo_info['page_count'] < info['page_count']:
+            raise ValueError('El PDF de demostración debe ser un prefijo parcial del PDF original')
+        # Do not accept removed/reordered middle pages under the prefix-only contract.
+        import pymupdf
+        with pymupdf.open(pdf) as original, pymupdf.open(demo_pdf) as demo:
+            for index in range(len(demo)):
+                if (list(original[index].rect) != list(demo[index].rect) or
+                        ' '.join(original[index].get_text().split()) != ' '.join(demo[index].get_text().split())):
+                    raise ValueError(f'La página {index+1} del PDF demo no coincide con el original; revisar orden/contenido')
     # Version identity includes PDF and adapter; updated sources never replace
     # occurrences to which old quotation lists point.
-    version = hashlib.sha256(
-        f'{db_hash}:{info["sha256"]}:{ADAPTER_VERSION}'.encode()).hexdigest()
+    identity = f'{db_hash}:{info["sha256"]}:{ADAPTER_VERSION}'
+    if demo_info:
+        identity += f':demo:{demo_info["sha256"]}'
+    version = hashlib.sha256(identity.encode()).hexdigest()
     manual_id = stable_id(source["code"], version)
     manual = {"id": manual_id, "code": source["code"], "title": source["title"],
               "manufacturer": source["manufacturer"], "source_version": version,
-              "database_sha256": db_hash, "pdf_sha256": info["sha256"],
+              "database_sha256": db_hash, "pdf_sha256": (demo_info or info)["sha256"],
               "pdf_page_count": info["page_count"],
-              "pdf_path": f'{source["code"]}/{version}/{pdf.name}',
+              "pdf_path": f'{source["code"]}/{version}/{(demo_pdf or pdf).name}',
               "adapter_version": ADAPTER_VERSION, "is_current": True}
+    if demo_info:
+        manual['pdf_available_page_count'] = demo_info['page_count']
     for field in ["manual_class", "equipment_type", "model", "part_number", "document_code", "edition_revision"]:
         manual[field] = source.get(field)
     manual["part_number_applicable"] = source.get("part_number_applicable", True)
@@ -220,6 +237,10 @@ def normalize(source, pdf_info=None):
     invalid_pages = [p["source_id"] for p in result["part_occurrences"]
                      if not isinstance(p["pdf_page"], int) or not 1 <= p["pdf_page"] <= info["page_count"]]
     check("pdf_page_bounds", not invalid_pages, invalid_pages)
+    if demo_info:
+        unavailable = sum(p['pdf_page'] > demo_info['page_count'] for p in result['part_occurrences'])
+        check('demo_pdf_partial', False, {'available_pages': demo_info['page_count'],
+              'catalog_pages': info['page_count'], 'references_without_pdf': unavailable}, 'warning')
     check("database_unchanged", digest(db) == db_hash, db_hash)
     categories = Counter(p["classification"] for p in result["part_occurrences"])
     audit = {"code": source["code"], "title": source["title"],
@@ -234,6 +255,8 @@ def normalize(source, pdf_info=None):
             "quantity_text": p["quantity_text"], "pdf_page": p["pdf_page"]}
             for p in result["part_occurrences"] if p["classification"] != "part" or
             p["quantity_numeric"] is None or Decimal(p["quantity_numeric"]) <= 0]}
+    if demo_info:
+        audit['demo_pdf'] = {'file': demo_pdf.name, **demo_info}
     return result, audit
 
 
@@ -252,7 +275,9 @@ def sql_value(value):
     return "'" + str(value).replace("'", "''") + "'"
 
 
-def seed_sql(catalogs):
+def seed_sql(catalogs, batch_size=250):
+    if batch_size < 1:
+        raise ValueError('batch_size must be positive')
     statements = ["-- Private generated data. Apply after schema migrations.",
                   "BEGIN;", "SET LOCAL standard_conforming_strings = on;",
                   "-- Serialize catalog imports, including version activation.",
@@ -266,14 +291,19 @@ def seed_sql(catalogs):
                            ("part_occurrences", "part_occurrences"),
                            ("supplementary", "manual_supplementary_data")]:
             records = [catalog[key]] if key == "manual" else catalog[key]
-            for record in records:
-                columns = ", ".join('"' + c + '"' for c in record)
-                values = ", ".join(sql_value(v) for v in record.values())
+            for offset in range(0, len(records), batch_size):
+                batch = records[offset:offset + batch_size]
+                keys = tuple(batch[0])
+                if any(tuple(record) != keys for record in batch):
+                    raise ValueError('Inconsistent record columns in SQL batch')
+                columns = ", ".join('"' + c + '"' for c in keys)
+                values = ",\n".join("(" + ", ".join(sql_value(record[key]) for key in keys) + ")"
+                                      for record in batch)
                 conflict = "ON CONFLICT DO NOTHING"
                 if key == "manual":
-                    metadata = ["title", "manufacturer", "manual_class", "equipment_type", "model", "part_number", "part_number_applicable", "document_code", "edition_revision", "search_aliases"]
+                    metadata = ["title", "manufacturer", "manual_class", "equipment_type", "model", "part_number", "part_number_applicable", "document_code", "edition_revision", "search_aliases", "pdf_available_page_count"]
                     conflict = "ON CONFLICT (id) DO UPDATE SET is_current = true, " + ", ".join(f'"{field}" = excluded."{field}"' for field in metadata)
-                statements.append(f"INSERT INTO public.{table} ({columns}) VALUES ({values}) {conflict};")
+                statements.append(f"INSERT INTO public.{table} ({columns}) VALUES {values} {conflict};")
     statements.append("COMMIT;")
     return "\n".join(statements) + "\n"
 
