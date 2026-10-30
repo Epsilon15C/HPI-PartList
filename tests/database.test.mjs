@@ -66,14 +66,14 @@ test('migrations, real imports, access policies and list lease lifecycle', async
       await db.query('delete from public.quotation_lists where created_by=$1',[legacyUser]);
       await db.query('delete from auth.users where id=$1',[legacyUser]);
     });
-    await t.test('real import reconciles 4,547 rows and repeating the seed is idempotent', async () => {
+    await t.test('real imports reconcile all source catalogs and repeating the seed is idempotent', async () => {
       await db.exec(seed);
       await db.exec(seed);
-      assert.equal(await scalar('select count(*)::int from public.manuals'), 2);
-      assert.equal(await scalar('select count(*)::int from public.sections'), 390);
-      assert.equal(await scalar('select count(*)::int from public.part_occurrences'), 4547);
-      assert.equal(await scalar('select count(*)::int from public.manual_supplementary_data'), 19);
-      assert.equal(await scalar('select count(*)::int from public.manuals where is_current'), 2);
+      assert.equal(await scalar('select count(*)::int from public.manuals'), catalog.length);
+      assert.equal(await scalar('select count(*)::int from public.sections'), catalog.reduce((n,c)=>n+c.sections.length,0));
+      assert.equal(await scalar('select count(*)::int from public.part_occurrences'), catalog.reduce((n,c)=>n+c.part_occurrences.length,0));
+      assert.equal(await scalar('select count(*)::int from public.manual_supplementary_data'), catalog.reduce((n,c)=>n+c.supplementary.length,0));
+      assert.equal(await scalar('select count(*)::int from public.manuals where is_current'), catalog.length);
     });
     await t.test('positions sort numerically, including suffixes, before pagination', async () => {
       const sorted = await db.query(`select position from unnest($1::text[]) as p(position)
@@ -99,7 +99,7 @@ test('migrations, real imports, access policies and list lease lifecycle', async
     let initialCode;
     await t.test('enabled users read shared data but cannot write directly or expose leases', async () => {
       await asUser(alice);
-      assert.equal(await scalar('select count(*)::int from public.manuals'), 2);
+      assert.equal(await scalar('select count(*)::int from public.manuals'), catalog.length);
       assert.equal(await scalar('select count(*)::int from storage.objects'), 1);
       await assert.rejects(db.query("update public.part_occurrences set description='tampered'"), /permission denied/i);
       await assert.rejects(db.query('update public.profiles set enabled=true'), /permission denied/i);
@@ -175,7 +175,7 @@ test('migrations, real imports, access policies and list lease lifecycle', async
       await db.exec('reset role');
       await db.exec(seed);
       await asUser(alice);
-      assert.equal(await scalar('select count(*)::int from public.part_occurrences'), 4547);
+      assert.equal(await scalar('select count(*)::int from public.part_occurrences'), catalog.reduce((n,c)=>n+c.part_occurrences.length,0));
       assert.equal(await scalar('select count(*)::int from public.quotation_list_items'), 1);
     });
     let leaseB;

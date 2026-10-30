@@ -46,7 +46,8 @@ export default function WorkspaceLayout({
             <Layers size={22} />
           </div>
           <span>
-            partes<small>BIBLIOTECA TÉCNICA</small>
+            <span className="brand-title">HPI PartList</span>
+            <small>BIBLIOTECA TÉCNICA</small>
           </span>
         </a>
         <div className="rail-caption">ESPACIO DE TRABAJO</div>
@@ -105,21 +106,21 @@ export default function WorkspaceLayout({
         <header className="topbar">
           <span>Biblioteca / {breadcrumb}</span>
           <div className="top-actions">
+            <button className="primary" disabled={working || saving} onClick={onNewList}>
+              <Plus size={17} />
+              Nueva lista
+            </button>
             {!authApi.localMode && (
               <button onClick={onSignOut}>
                 <LogOut size={15} />
                 Salir
               </button>
             )}
-            <button className="primary" disabled={working || saving} onClick={onNewList}>
-              <Plus size={17} />
-              Nueva lista
-            </button>
           </div>
         </header>
         <div className="content">{children}</div>
         <footer className="workspace-footer">
-          PARTES <span>La referencia original, siempre a mano.</span>
+          HPI PartList <span>La referencia original, siempre a mano.</span>
         </footer>
       </div>
     </div>

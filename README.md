@@ -1,6 +1,6 @@
-# Partes — Manuales y listas para cotizar
+# HPI PartList — Manuales y listas para cotizar
 
-Aplicación web con los manuales BTI VPS SCALER y Dana R32362-633. Piloto publicado en [Cloudflare Pages](https://partes-piloto.pages.dev), con datos y PDF privados en Supabase. Requiere una cuenta habilitada. El BTI conserva el catálogo completo y utiliza un PDF de demostración de páginas 1–400. Los archivos originales se abren exclusivamente para lectura.
+Aplicación web con los manuales BTI VPS SCALER y Dana R32362-633. Piloto publicado en [Cloudflare Pages](https://hpi-partlist.pages.dev), con datos y PDF privados en Supabase. Requiere una cuenta habilitada. El BTI conserva el catálogo completo y utiliza un PDF de demostración de páginas 1–400. Los archivos originales se abren exclusivamente para lectura.
 
 ## Inicio local
 
@@ -69,6 +69,7 @@ La configuración de navegador usa Edge instalado en Windows. En otros equipos p
 - `src/features/`: autenticación, manuales y listas de repuestos.
 - `src/shared/`, `src/lib/` y `src/styles/`: elementos comunes, conexiones y estilos.
 - `docs/ESTRUCTURA_CODIGO.md`: responsabilidades, dependencias y comandos de mantenimiento.
+- `docs/IMPORTACION_DANA.md`: incorporación de SQLite/PDF/TXT DANA, verificaciones y carga de adiciones.
 - `scripts/local-server.mjs`: adaptador exclusivo del servidor de desarrollo; no forma parte del paquete web publicado.
 
 `sources.local.json`, `.env`, `data/`, los PDF y los SQLite no se incluyen en el control de versiones. El reporte resumido no incluye las rutas absolutas del usuario; el JSON privado contiene excepciones detalladas y datos originales.

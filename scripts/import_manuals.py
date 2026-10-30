@@ -16,6 +16,9 @@ import sqlite3
 import sys
 import uuid
 
+from dana_sources import (discover_sources, read_identification, metadata_text,
+                          component_adapter, supplementary_rows)
+
 ADAPTER_VERSION = "1.0.0"
 NAMESPACE = uuid.UUID("909bb045-c4fa-4c48-a759-4935c3b2465b")
 
@@ -127,9 +130,9 @@ def normalize(source, pdf_info=None):
         if record not in result["section_pages"]:
             result["section_pages"].append(record)
 
-    def occurrence(row, sid, number, position, printed, unit, notes):
+    def occurrence(row, sid, number, position, printed, unit, notes, source_row=None, classification=None):
         qty = parse_quantity(row["cantidad"])
-        category = classify(number, row["descripcion"])
+        category = classification or classify(number, row["descripcion"])
         result["part_occurrences"].append({
             "id": stable_id(manual_id, "partes", row["id"]),
             "manual_id": manual_id, "section_id": sid,
@@ -138,7 +141,7 @@ def normalize(source, pdf_info=None):
             "quantity_text": row["cantidad"], "quantity_numeric": qty,
             "unit": unit or "", "notes": notes or "",
             "pdf_page": row["pagina_pdf"], "printed_label": printed,
-            "classification": category, "source_data": row})
+            "classification": category, "source_data": source_row if source_row is not None else row})
 
     with closing(sqlite3.connect(db.as_uri() + "?mode=ro", uri=True)) as conn:
         conn.row_factory = sqlite3.Row
@@ -194,7 +197,7 @@ def normalize(source, pdf_info=None):
             repeated_sections = [{"group": k[0], "title": k[1], "pages": v}
                                  for k, v in title_map.items() if len(v) > 1]
             source_counts = {"parts": len(parts), "groups": len(groups), "index_entries": len(index)}
-        elif source["adapter"] == "dana":
+        elif source["adapter"] in {"dana", "dana_converter"}:
             subgroups = rows(conn, "subgrupos")
             section_map = {r["id"]: section(f'subgroup:{r["id"]}', r["nombre_subgrupo"],
                                            "subgroup", r) for r in subgroups}
@@ -222,16 +225,30 @@ def normalize(source, pdf_info=None):
                   "Counts reconciled against subgrupos.total_items")
             check("declared_pages_match", not bad_pages, bad_pages)
             check("source_numeric_quantities_match", not numeric_mismatches, numeric_mismatches)
-            for table in ["manual_info", "recomendaciones_stock", "bridas_especificaciones"]:
-                for row in rows(conn, table):
-                    key = str(row.get("id", row.get("campo")))
-                    result["supplementary"].append({"id": stable_id(manual_id, table, key),
-                        "manual_id": manual_id, "source_table": table,
-                        "source_key": key, "source_data": row})
+            if source["adapter"] == "dana":
+                for table in ["manual_info", "recomendaciones_stock", "bridas_especificaciones"]:
+                    for row in rows(conn, table):
+                        key = str(row.get("id", row.get("campo")))
+                        result["supplementary"].append({"id": stable_id(manual_id, table, key),
+                            "manual_id": manual_id, "source_table": table,
+                            "source_key": key, "source_data": row})
+            else:
+                supplementary_rows(conn, manual_id, stable_id, result, check)
             source_counts = {"parts": len(parts), "subgroups": len(subgroups)}
+        elif source["adapter"] == "dana_component":
+            source_counts = component_adapter(conn, parts, section, page, occurrence, check, result, info)
+            supplementary_rows(conn, manual_id, stable_id, result, check)
         else:
             raise ValueError(f'Unsupported adapter: {source["adapter"]}')
 
+    if source.get('metadata_file'):
+        metadata_file = Path(source['metadata_file'])
+        identification = read_identification(metadata_file)
+        check('identification_matches_manifest', all(source.get(key) == value for key, value in identification.items()), identification)
+        result['supplementary'].append({'id': stable_id(manual_id, 'metadata_txt', 'identification'),
+            'manual_id': manual_id, 'source_table': 'metadata_txt', 'source_key': 'identification',
+            'source_data': {'file': metadata_file.name, 'sha256': digest(metadata_file),
+                            'identification': identification, 'original_text': metadata_text(metadata_file)}})
     check("all_source_rows_preserved", len(result["part_occurrences"]) == len(parts),
           {"source": len(parts), "normalized": len(result["part_occurrences"])})
     invalid_pages = [p["source_id"] for p in result["part_occurrences"]
@@ -344,12 +361,20 @@ def report_markdown(audits):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--sources", type=Path, required=True)
+    inputs = parser.add_mutually_exclusive_group(required=True)
+    inputs.add_argument("--sources", type=Path)
+    inputs.add_argument("--dana-folder", type=Path, help="Discover paired DANA PDF/SQLite/TXT sources")
     parser.add_argument("--output", type=Path, default=Path("data/generated"))
     parser.add_argument("--report", type=Path, default=Path("docs/AUDITORIA_DATOS.md"))
     args = parser.parse_args()
-    config = json.loads(args.sources.read_text(encoding="utf-8"))
-    sources = config["manuals"]
+    if args.dana_folder:
+        sources, ignored = discover_sources(args.dana_folder)
+        args.output.mkdir(parents=True, exist_ok=True)
+        (args.output / "sources.json").write_text(json.dumps({'manuals': sources}, ensure_ascii=False, indent=2), encoding='utf-8')
+        (args.output / "ignored-files.json").write_text(json.dumps(ignored, ensure_ascii=False, indent=2), encoding='utf-8')
+    else:
+        config = json.loads(args.sources.read_text(encoding="utf-8"))
+        sources = config["manuals"]
     codes = [s["code"] for s in sources]
     if not codes or len(codes) != len(set(codes)):
         parser.error("At least one manual and unique codes are required")

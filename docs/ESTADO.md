@@ -66,3 +66,11 @@ Piloto publicado y verificado en https://partes-piloto.pages.dev (Cloudflare Pag
 Aplicada la organización por funcionalidades descrita en `docs/ESTRUCTURA_CODIGO.md`, con hooks separados para sesión, consultas, borrador, autoguardado, permisos, selección y comandos. Se reemplazó el contexto general por contratos de catálogo, listado y editor. Se añadió Prettier y comprobación de importaciones sin uso.
 
 TypeScript, formato, compilación piloto y las 13 pruebas de navegador pasaron. Publicado en el proyecto existente de Cloudflare Pages (`a324ddd7-1200-41b7-b387-be648e9da96e`); siete archivos verificados por SHA-256 y rutas públicas de manuales/listas/edición comprobadas sin sesión. No hubo migraciones ni cambios de datos o permisos en Supabase.
+
+## Manuales DANA adicionales — 30 de octubre de 2026
+
+Incorporados 18 manuales nuevos (3 convertidores, 11 ejes y 4 transmisiones), con 3.528 apariciones y 174 subgrupos. Catálogo local y remoto: 20 manuales, 8.075 apariciones y 564 secciones. Se conservaron las identificaciones de los TXT, las ediciones separadas y las filas originales. Los 18 PDF nuevos permanecen privados y se verificaron por SHA-256 después de descargarlos.
+
+No hubo cambios de esquema ni de permisos, ni modificación de catálogos existentes, perfiles o listas. No se requiere un nuevo despliegue de Cloudflare. Se regeneró y verificó el paquete del piloto completo. Pasaron 8 pruebas del importador, 17 de base de datos, la validación transaccional y de contenido del lote, las 13 pruebas existentes de navegador (una se ajustó y repitió por paginación) y una prueba adicional de las tres familias nuevas con PDF, lista y Excel. Las pruebas de interfaz son locales. La comparación final de registros y archivos se hizo contra Supabase real.
+
+Procedimiento y observaciones de identificación: `docs/IMPORTACION_DANA.md`. Evidencia detallada privada y respaldo previo: `data/dana-import/`.

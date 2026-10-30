@@ -1,14 +1,16 @@
 import {test,expect} from '@playwright/test';
 
 test('manual library searches supplied metadata and keeps its filters in the URL',async({page})=>{
+  const available=await (await page.request.get('/__local/manuals',{headers:{'X-Local-User':'10000000-0000-4000-8000-000000000001'}})).json();
   const partRequests:string[]=[];page.on('request',request=>{if(request.url().includes('/__local/parts?'))partRequests.push(request.url());});
   await page.goto('/manuales');
   await expect(page.getByRole('heading',{name:'Biblioteca de manuales.',exact:true})).toBeVisible();
-  await expect(page.locator('.library-row')).toHaveCount(2);await expect(page.locator('.catalog-panel')).toBeHidden();expect(partRequests).toEqual([]);
+  await expect(page.locator('.library-row')).toHaveCount(Math.min(10,available.length));await expect(page.locator('.catalog-panel')).toBeHidden();expect(partRequests).toEqual([]);
   const bti=page.locator('.library-row').filter({hasText:'BTI VPS SCALER'});await expect(bti).toContainText('Mining Scaler');await expect(bti).toContainText('VPS25');await expect(bti).toContainText('No aplica');
+  await page.getByLabel('Buscar manual',{exact:true}).fill('4266660');await expect(page.locator('.library-row')).toHaveCount(1);
   const dana=page.locator('.library-row').filter({hasText:'R32362-633'});await expect(dana).toContainText('DANA SPICER');await expect(dana).toContainText('Componente');await expect(dana).toContainText('Eje Transmisión');await expect(dana).toContainText('4266660');await expect(dana).toContainText('Sin código');
   await page.getByLabel('Buscar manual',{exact:true}).fill('dana eje 4266660');await expect(page.locator('.library-row')).toHaveCount(1);
-  await page.getByLabel('Buscar manual',{exact:true}).fill('DANASPICER');await expect(page.locator('.library-row')).toHaveCount(1);
+  await page.getByLabel('Buscar manual',{exact:true}).fill('DANASPICER');await expect(page.locator('.library-row')).toHaveCount(Math.min(10,available.filter((m:{manufacturer:string})=>m.manufacturer==='DANA SPICER').length));
   await page.getByRole('button',{name:'Limpiar filtros',exact:true}).click();await page.getByLabel('Filtrar manuales por marca').selectOption('DANA SPICER');
   await page.getByLabel('Filtrar manuales por clase').selectOption('Componente');await page.getByLabel('Filtrar manuales por modelo').selectOption('R32362-633');
   const url=page.url();await page.reload();await expect(page).toHaveURL(url);await expect(page.getByLabel('Filtrar manuales por marca')).toHaveValue('DANA SPICER');await expect(page.locator('.library-row')).toHaveCount(1);
@@ -38,7 +40,7 @@ test('manual picker changes component/equipment without losing the active list',
   const active=page.getByRole('region',{name:'Lista activa'});const code=await active.locator('.list-code').innerText();
   await expect(page.getByRole('heading',{name:'Selecciona un manual para agregar repuestos',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Buscar manual',exact:true}).click();const picker=page.getByRole('dialog',{name:'Seleccionar manual'});
-  await picker.getByLabel('Filtrar manuales por marca').selectOption('DANA SPICER');await picker.getByRole('button',{name:'Seleccionar Dana Spicer — Transmission R32362-633',exact:true}).click();
+  await picker.getByLabel('Filtrar manuales por marca').selectOption('DANA SPICER');await picker.getByLabel('Buscar manual',{exact:true}).fill('4266660');await picker.getByRole('button',{name:'Seleccionar Dana Spicer — Transmission R32362-633',exact:true}).click();
   await expect(active).toContainText(code);await expect(page.locator('.manual-identification')).toContainText('R32362-633');
   await page.getByLabel('Buscar repuesto',{exact:true}).fill('239927');await page.getByRole('button',{name:'Agregar 239927',exact:true}).first().click();
   await page.getByRole('button',{name:'Ver ítem agregado',exact:true}).click();await expect(page.locator('.review-item')).toHaveCount(1);await page.getByLabel('Categoría de 239927',{exact:true}).selectOption('original');await expect(page.getByText('Cambios guardados',{exact:true})).toBeVisible();

@@ -4,6 +4,9 @@ from pathlib import Path
 import sqlite3
 import tempfile
 import unittest
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 SPEC = importlib.util.spec_from_file_location("import_manuals", Path(__file__).resolve().parents[1] / "scripts/import_manuals.py")
 tool = importlib.util.module_from_spec(SPEC)
