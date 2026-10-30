@@ -16,7 +16,7 @@ export default function LoginPage({ working, error, execute }: Props) {
         <Layers size={28} />
       </div>
       <small>BIBLIOTECA TÉCNICA</small>
-      <h1>Partes</h1>
+      <h1>HPI PartList</h1>
       <p>
         Manuales conectados.
         <br />

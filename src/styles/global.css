@@ -2445,3 +2445,13 @@ th {
     gap: 12px;
   }
 }
+
+.brand-title {
+  display: block;
+  white-space: nowrap;
+}
+@media (max-width: 1150px) {
+  .brand-title {
+    font-size: var(--text-dialog);
+  }
+}

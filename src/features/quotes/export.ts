@@ -3,7 +3,7 @@ import { categoryDefinition } from './categories';
 export async function exportQuote(quote: Quote, items: QuoteItem[]) {
   const { Workbook } = await import('exceljs');
   const book = new Workbook();
-  book.creator = 'Partes';
+  book.creator = 'HPI PartList';
   book.created = new Date();
   const sheet = book.addWorksheet('Repuestos');
   sheet.columns = [
