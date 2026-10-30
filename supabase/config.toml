@@ -8,4 +8,4 @@ sql_paths = ["../data/pilot/catalog-seed.sql"]
 
 [auth]
 # Canonical frontend URL; other Auth settings remain managed remotely.
-site_url = "https://partes-piloto.pages.dev"
+site_url = "https://hpi-partlist.pages.dev"
