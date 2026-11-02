@@ -1,53 +1,56 @@
-# Publicar el piloto en Cloudflare Pages
+# Publicación de HPI PartList en Cloudflare Pages
 
-Piloto publicado: https://partes-piloto.pages.dev. Proyecto `partes-piloto`, rama de producción `main`. Site URL de Supabase Auth configurada con ese dominio.
+## Configuración vigente
 
-La URL del frontend será accesible por internet. El catálogo, las listas y los PDF conservan los permisos existentes de Supabase: se requiere iniciar sesión con una cuenta habilitada. Publicar no habilita el registro público ni cambia los privilegios compartidos de las listas.
+- Sitio: https://hpi-partlist.pages.dev.
+- Repositorio: `Epsilon15C/HPI-PartList`.
+- Integración nativa de GitHub con Cloudflare Pages; rama de producción `main`.
+- Salida de compilación: `dist`; raíz del proyecto: raíz del repositorio.
+- Supabase de producción: `ohfeqvptgxgxqpwrlose`.
 
-## Preparación comprobada
+El proyecto anterior `partes-piloto`, basado en Direct Upload, pertenece al historial. No utilizar su URL ni los comandos de Wrangler de esa instalación para las publicaciones habituales actuales. No es necesario borrar ni recrear proyectos para la versión 1.0.
 
-```powershell
-npm run pages:prepare
+## Antes del merge
+
+En el equipo de desarrollo, después de generar el catálogo y el paquete privados, ejecutar `npm run release:check` y `npm run test:browser` con el servidor local activo. Las pruebas de navegador requieren la base local y nunca deben apuntar a producción.
+
+Revisar el diff y hacer el merge a `main` con el flujo habitual de GitHub. La preparación de una versión no hace commit, push ni merge automáticamente. Opcionalmente, después de verificar el despliegue, registrar la etiqueta Git `v1.0.0` sobre el commit publicado.
+
+## Compilación de Cloudflare
+
+Mantener el comando ya configurado:
+
+```text
+npm run format:check && npm run build && node scripts/check-pages-build.mjs
 ```
 
-Compila con `.env.pilot`, comprueba la conexión al proyecto correcto, el fallback SPA y los archivos del frontend. Genera `data/pilot/cloudflare-build-check.json` y `data/pilot/cloudflare-pages.zip`. El ZIP contiene `index.html` en la raíz, `_redirects` y assets. No contiene PDF, SQLite, seed SQL, archivos de entorno ni el adaptador del servidor local. Las claves publicables de Supabase están diseñadas para formar parte del frontend; las claves administrativas no deben incorporarse a variables `VITE_*`.
+Variables en el entorno de producción de Cloudflare:
 
-Para este piloto se utiliza **Direct Upload**, que permite publicar la compilación ya generada desde el equipo. Si en el futuro se desea integración Git automática, Cloudflare requiere crear otro proyecto de Pages para cambiar desde Direct Upload. Dentro del proyecto Direct Upload se puede seguir actualizando con Wrangler o mediante carga del ZIP.
-
-## Autorizar la cuenta de Cloudflare
-
-Crear o utilizar una cuenta propia de Cloudflare. Desde la terminal del proyecto:
-
-```powershell
-npx wrangler login
+```text
+VITE_SUPABASE_URL
+VITE_SUPABASE_PUBLISHABLE_KEY
 ```
 
-Completar la autorización en el navegador. No compartir tokens en el chat. Verificar la sesión con `npx wrangler whoami`. Si hay varias cuentas, seleccionar la que deba alojar el piloto antes de crear el proyecto.
+Se recomienda conservar la versión Node 22 LTS configurada en el proyecto. Las variables Vite se incorporan al compilar; cualquier cambio requiere una compilación nueva. `.env.pilot` es un archivo local ignorado por Git: Cloudflare recibe las variables desde su panel. El nombre de modo `pilot` se conserva para comprobar la compilación conectada desde el equipo y no crea otro proyecto Supabase.
 
-## Crear el proyecto y publicar
+Cloudflare no ejecuta automáticamente `test:browser`, importadores o pruebas de base de datos solo por conectar GitHub. Tampoco ejecuta migraciones, imports ni subidas a Storage. No agregar `supabase db push` al comando de build.
 
-Revisar los proyectos existentes para no sustituir una aplicación ajena. Si no existe uno correspondiente al piloto, crear el proyecto con una rama de producción explícita:
+Una URL de preview de Cloudflare puede utilizar los mismos datos reales si recibe las variables de producción. No considerarla una base aislada de pruebas. La v1.0 usa la base local para las pruebas automáticas; no se configuró un segundo proyecto remoto de staging.
 
-```powershell
-npx wrangler pages project list
-npx wrangler pages project create partes-piloto --production-branch main
-npx wrangler pages deploy dist --project-name partes-piloto --branch main --commit-dirty=true
-```
+## Después del merge
 
-Se publica únicamente `dist`. El nombre definitivo y la URL dependen de la cuenta y de la disponibilidad; usar la URL que devuelva Cloudflare, sin darla por creada antes de terminar. No es necesario hacer público el repositorio ni subir fuentes o documentos privados para Direct Upload. No se utiliza `wrangler deploy` de Workers: esta aplicación se publica con los comandos **pages**.
+1. Revisar el despliegue de `main` y el commit asociado en Cloudflare.
+2. Abrir el sitio sin sesión: debe mostrar el ingreso.
+3. Abrir y recargar `/manuales`, `/listas` y una URL de lista; el fallback SPA debe conservar la navegación.
+4. Con una cuenta habilitada, comprobar búsqueda, lectura de una lista, PDF y Excel. Si se crea una lista para comprobar escritura, identificarla y retirarla después.
+5. Confirmar que BTI muestra la limitación del PDF parcial y no intenta abrir páginas posteriores a la 400.
 
-Alternativamente, en **Workers & Pages → Create application → Pages → Direct Upload / Upload assets**, cargar el ZIP verificado. Los nombres de las opciones pueden variar en el panel. Una cuenta ya autenticada y Wrangler permiten continuar desde el agente y verificar el resultado.
+El usuario ya probó cuentas reales y el funcionamiento general; estas comprobaciones finales confirman la publicación del commit de la versión. Las pruebas locales de la entrega no sustituyen la comprobación del despliegue nuevo.
 
-## Comprobaciones después de publicar
+## Reversión
 
-1. Abrir la URL HTTPS desde una ventana sin sesión: debe mostrar el formulario de ingreso.
-2. Abrir y recargar `/manuales`, `/listas` y una URL de edición; el fallback debe mantener la navegación de la SPA.
-3. Ingresar con las cuentas habilitadas y comprobar búsqueda, listas, Excel y ambos PDF privados.
-4. Comprobar el aviso del PDF BTI de demostración y una referencia posterior a la página 400.
-5. En **Supabase → Authentication → URL Configuration**, establecer la URL HTTPS definitiva como Site URL y añadir las redirecciones que se utilizarán, conservando localhost solo para las pruebas locales que sean necesarias. No usar comodines generales para todos los dominios.
+Si falla una compilación, revisar el log antes de volver a publicar. Para revertir el frontend, volver a desplegar un commit conocido o revertir el cambio en GitHub y hacer merge a `main`; después verificar la URL de producción. Revertir el frontend no revierte datos ni migraciones SQL. Antes de cambios de esquema, evaluar la compatibilidad con la versión anterior y preparar una recuperación específica.
 
-El acceso por correo/contraseña ya utiliza Supabase directamente. La configuración de URL es necesaria para que los futuros enlaces de Auth apunten al dominio publicado. Cada actualización del frontend requiere recompilar con las variables del piloto y volver a desplegar; cambiar variables después de una compilación estática no reescribe sus archivos.
+`supabase/config.toml` conserva `site_url = "https://hpi-partlist.pages.dev"`. Las demás opciones de Auth continúan administrándose en Supabase; no aplicar cambios remotos indiscriminados de configuración.
 
-Referencias: [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [comandos Pages de Wrangler](https://developers.cloudflare.com/workers/wrangler/commands/pages/) y [URL de redirección de Supabase](https://supabase.com/docs/guides/auth/redirect-urls).
-
-Wrangler 4.155.0 intentó delegar la creación inicial a Workers. Se utilizó `pages project create partes-piloto --production-branch main --force` para crear directamente el proyecto de Pages. El proyecto ya existe y sus actualizaciones utilizan `pages deploy dist` normalmente, sin esa opción de creación.
+Referencia: [integración Git de Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/git-integration/).

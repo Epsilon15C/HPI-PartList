@@ -45,7 +45,7 @@ test('hierarchical selectors search, filter complete groups, distinguish pages a
   await expect(groupColumn).toBeVisible();
   await subgroup.fill('steer cylinders');await page.getByRole('option').filter({hasText:'626-4256 Steer Cylinders Installation'}).click();
   await expect(group).toHaveValue('VPS25H Mobile Scaler Option');
-  const dana=manuals.find((item:{code:string})=>item.code==='dana-r32362-633');await page.goto('/manuales/'+dana.id);
+  const dana=manuals.find((item:{code:string})=>item.code==='dana-convertidor-cl8552-23');await page.goto('/manuales/'+dana.id);
   await expect(group).toBeHidden();await expect(subgroup).toHaveValue('Todos los subgrupos');
   await expect(groupColumn).toBeHidden();
   await subgroup.fill('no-existe-esta-seccion');await expect(page.getByText('No hay coincidencias. Puedes quitar el filtro con la primera opción.')).toBeVisible();

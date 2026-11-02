@@ -1,96 +1,68 @@
-# HPI PartList — Manuales y listas para cotizar
+# HPI PartList
 
-Aplicación web con los manuales BTI VPS SCALER y Dana R32362-633. Piloto publicado en [Cloudflare Pages](https://hpi-partlist.pages.dev), con datos y PDF privados en Supabase. Requiere una cuenta habilitada. El BTI conserva el catálogo completo y utiliza un PDF de demostración de páginas 1–400. Los archivos originales se abren exclusivamente para lectura.
+Versión **1.0.0**, preparada para producción interna. Aplicación en [hpi-partlist.pages.dev](https://hpi-partlist.pages.dev), con frontend en Cloudflare Pages y autenticación, PostgreSQL y PDF privados en Supabase. La publicación de esta versión se completa cuando el responsable haga merge a `main` y Cloudflare termine el despliegue.
 
-## Inicio local
+El catálogo actual contiene **20 manuales, 8.075 apariciones de repuestos y 564 secciones**. Permite buscar manuales y piezas, consultar PDF, preparar listas compartidas con un editor a la vez y exportar a Excel con categorías de suministro.
 
-Requisitos: Node.js 22.12 o superior, Python 3.10 o superior y acceso a los cuatro archivos fuente. Se recomienda Node 22 LTS. Cerrar cualquier servidor anterior de este proyecto antes de iniciar otro, para evitar abrir dos procesos sobre la misma base de desarrollo.
+**Limitación aceptada para la v1.0:** BTI conserva todos sus repuestos y referencias de las 722 páginas, pero el PDF remoto contiene únicamente las páginas 1–400. La interfaz avisa al consultar páginas no disponibles. Se incorporará el PDF completo cuando se apruebe la ampliación del servicio. No se recorta el catálogo para ajustar el PDF.
 
-1. Instalar dependencias: `npm ci` y `python -m pip install -r requirements.txt`.
-2. Copiar `sources.example.json` a `sources.local.json` y completar las rutas. En este espacio ya está preparado con las rutas proporcionadas por el usuario.
-3. Ejecutar `python scripts/import_manuals.py --sources sources.local.json`.
-4. Ejecutar `npm run dev`.
-5. Abrir [la aplicación local](http://127.0.0.1:5173/).
+## Documentación vigente
 
-El modo local se activa solo en el servidor de desarrollo cuando no hay `VITE_SUPABASE_URL`. Permite cambiar entre Ana y Luis para probar listas compartidas. **Esas identidades son de prueba y no representan autenticación de producción.** El servidor escucha únicamente en 127.0.0.1; no se debe exponer mediante túneles o en una red pública.
+- [Versión 1.0 y condiciones de entrega](docs/VERSION_1_0.md).
+- [Mantenimiento: entornos, catálogos, recuperación e incidencias](docs/MANTENIMIENTO.md).
+- [Publicación automática con GitHub y Cloudflare Pages](docs/PUBLICACION_CLOUDFLARE.md).
+- [Gestión de cuentas reales](docs/CUENTAS_PILOTO.md) (nombre de archivo histórico).
+- [Arquitectura y organización de código](docs/ESTRUCTURA_CODIGO.md).
+- [Importación de manuales DANA](docs/IMPORTACION_DANA.md).
+- [Historial de implementación](docs/ESTADO.md).
 
-Los datos locales persisten en `data/local-postgres/`, separado de los SQLite y PDF originales. No son almacenamiento sin conexión del navegador: se necesita el servidor local activo. Las migraciones SQL, las restricciones y las operaciones RPC son las mismas que se aplicarán en Supabase. El adaptador local de Auth/Storage solo simula contratos para desarrollo y no sustituye esos servicios.
+## Desarrollo local
 
-El arranque comprueba que las migraciones aplicadas no hayan cambiado. Los saltos de línea LF y CRLF se consideran equivalentes para permitir trabajar entre editores de Windows. Si aparece un cambio real, debe restaurarse la migración original y agregar otra para el ajuste; no borrar la base local ni alterar el historial para omitir la comprobación.
-
-## Qué puedes probar
-
-- Catálogo de ambos manuales con 4.547 registros de origen.
-- Biblioteca compacta con búsqueda por identificación, filtros de marca/clase/tipo/modelo y bloques de 10, 20 o 40 manuales. Cada consulta abre un solo catálogo; el selector permite cambiar de manual conservando la lista activa.
-- Selectores con búsqueda de grupo principal y subgrupo, adaptados a la jerarquía de cada manual y con referencias de página PDF. La selección y la búsqueda parcial por N/P, descripción o subgrupo se combinan antes de contar y paginar resultados.
-- Consulta de notas y filas informativas; estas no se agregan como piezas cotizables.
-- PDF original abierto en la página física indicada.
-- Creación, consulta, edición, eliminación y duplicación de listas compartidas.
-- Cantidades solicitadas independientes del catálogo.
-- Dos actividades por lista: Agregar repuestos y Revisar lista, ambas a todo el ancho.
-- Confirmación y deshacer de la última adición, marcas de piezas seleccionadas y decisiones explícitas para duplicados.
-- Guardado tras 1,5 segundos sin cambios y guardado manual; errores visibles y borrador conservado en pantalla.
-- Guardar y exportar confirma primero todos los cambios. Las categorías pendientes se pueden revisar o exportar con aviso.
-- Terminar edición libera la lista; si hay cambios ofrece guardar, seguir editando o descartar.
-- Un editor por lista, diferenciando usuario y pestaña; renovación y vencimiento del bloqueo.
-- Exportación de una instantánea guardada a Excel con números de parte como texto.
-
-Para probar el bloqueo, abrir dos ventanas de navegador: dejar Ana en una y seleccionar Luis en la otra. Abrir la misma lista para editar desde ambas. La segunda será rechazada hasta que la primera cierre la edición o venza el bloqueo.
-
-## Verificaciones
+Requisitos: Node.js 22.12 o superior, Python 3.10 o superior y las fuentes SQLite/PDF/TXT de los manuales que se importarán. Se recomienda Node 22 LTS.
 
 ```powershell
-python -m unittest discover -s tests -p 'test_*.py' -v
-npm run test:db
-npm run build
+npm ci
+python -m pip install -r requirements.txt
 ```
 
-`test:db` necesita ejecutar antes el importador para generar `data/generated/seed.sql`. Usa PostgreSQL embebido PGlite en memoria; no se conecta a Supabase ni modifica la base del servidor local.
-
-Prueba de navegador con el servidor local activo:
+Configurar las rutas en `sources.local.json` usando `sources.example.json` como ejemplo. En este equipo el manifiesto ya contiene los 20 manuales. No sustituirlo por la plantilla.
 
 ```powershell
-npx playwright test
+python scripts/import_manuals.py --sources sources.local.json --output data/generated --report data/AUDITORIA_ACTUAL.md
+npm run dev
 ```
 
-La configuración de navegador usa Edge instalado en Windows. En otros equipos puede cambiarse `channel` o instalar el navegador de Playwright. La prueba crea una lista identificada como prueba de navegador en la base local y comprueba dos usuarios, guardado, bloqueo, PDF, Excel y ancho móvil.
+Abrir http://127.0.0.1:5173. Este modo usa PGlite en `data/local-postgres/` y las identidades simuladas Ana/Luis. Requiere que `VITE_SUPABASE_URL` esté ausente o vacía en el entorno de desarrollo. No configurar credenciales de producción en `.env` o `.env.local` para las pruebas habituales.
 
-## Archivos importantes
+Cerrar el servidor antes de abrir otra instancia o modificar la base local desde otro proceso. Si cambia el seed, reiniciar Vite para recargarlo. No exponer este servidor mediante túneles ni en una red pública. Los archivos originales se abren exclusivamente para lectura.
 
-- `PLAN_IMPLEMENTACION.md`: alcance, fases y estimaciones.
-- `docs/AUDITORIA_DATOS.md`: reporte reproducible del estado de las fuentes.
-- `docs/DISENO_TECNICO.md`: decisiones del modelo, flujo y contratos RPC.
-- `docs/NAVEGACION.md`: URLs, filtros, historial y recuperación de permisos al recargar.
-- `docs/ESTADO.md`: avances y comprobaciones pendientes.
-- `scripts/import_manuals.py`: adaptadores BTI/Dana, auditoría y generación de seed.
-- `supabase/migrations/`: catálogo, políticas, listas y funciones transaccionales.
-- `src/`: interfaz y cliente de datos local/Supabase.
-- `src/app/`: rutas, diseño y composición de pantallas.
-- `src/features/`: autenticación, manuales y listas de repuestos.
-- `src/shared/`, `src/lib/` y `src/styles/`: elementos comunes, conexiones y estilos.
-- `docs/ESTRUCTURA_CODIGO.md`: responsabilidades, dependencias y comandos de mantenimiento.
-- `docs/IMPORTACION_DANA.md`: incorporación de SQLite/PDF/TXT DANA, verificaciones y carga de adiciones.
-- `scripts/local-server.mjs`: adaptador exclusivo del servidor de desarrollo; no forma parte del paquete web publicado.
+## Paquete privado de catálogos
 
-`sources.local.json`, `.env`, `data/`, los PDF y los SQLite no se incluyen en el control de versiones. El reporte resumido no incluye las rutas absolutas del usuario; el JSON privado contiene excepciones detalladas y datos originales.
+```powershell
+npm run catalog:prepare
+npm run catalog:verify
+```
 
-## Preparación futura de Supabase
+Estos comandos generan y comprueban datos de importación, manifiestos de PDF y auditorías; **no publican ni escriben en Supabase**. Conservan por compatibilidad los nombres `sources.pilot.local.json`, `data/pilot/` y los alias `pilot:prepare` / `pilot:verify`. La palabra piloto en esas rutas ya no determina el estado de la aplicación. El paquete no contiene las listas, cuentas ni contraseñas de producción y no constituye un respaldo completo del servicio.
 
-La preparación local del piloto está disponible con `npm run pilot:prepare` y `npm run pilot:verify`. Genera un paquete privado independiente en `data/pilot/`, sin cambiar los datos locales ni escribir en la nube. Ver `docs/PREPARACION_PILOTO.md` para incorporar el PDF optimizado y regenerar sus identificadores y rutas antes de cargarlo.
+## Comprobaciones antes del merge
 
-1. Crear un proyecto, desactivar el registro público y habilitar únicamente cuentas autorizadas.
-2. Aplicar las migraciones en orden con permisos de propietario.
-3. Aplicar `data/generated/seed.sql` como propietario. La importación es transaccional y repetir la misma versión no duplica filas.
-4. Cargar cada PDF en el bucket **privado** `manuals`, usando la ruta exacta `manual.pdf_path` de `data/generated/catalog.json`.
-5. Crear las cuentas de Auth y sus filas en `profiles` con `enabled=true`. El cliente nunca puede habilitarse a sí mismo.
-6. Copiar `.env.example` a `.env` y completar URL y clave pública/publicable. **No usar una clave secreta ni `service_role` en variables `VITE_*`.**
-7. Probar Auth, RLS, URL firmada y bloqueos con dos cuentas reales antes de publicar.
-8. Compilar con `npm run build` y desplegar solo `dist/` en Cloudflare Pages. No publicar `data/`, fuentes ni el servidor de desarrollo.
+Después de preparar el paquete, con `.env.pilot` configurado para comprobar la compilación conectada:
 
-Una compilación sin conexión configurada no habilita el acceso de prueba: muestra el estado de conexión no disponible. No existe un modo de cuentas simuladas en el paquete de producción.
+```powershell
+npm run release:check
+```
 
-Pendientes antes de producción: pruebas en el servicio real, validación visual de muestras del catálogo/PDF, prueba real de 5–10 usuarios concurrentes, respaldo/restauración y revisión del consumo/presupuesto. No se considera finalizada la entrega de producción.
+Incluye formato de `src`, importadores, base de datos en memoria, paquete de catálogos, TypeScript, compilación y comprobación de que `dist/` contiene únicamente el frontend. No ejecuta escrituras remotas. Las pruebas de interfaz se ejecutan por separado con `npm run dev` activo en otra terminal:
 
-## Fuentes técnicas
+```powershell
+npm run test:browser
+```
 
-La configuración de funciones y RLS sigue las recomendaciones de [Supabase: funciones de base de datos](https://supabase.com/docs/guides/database/functions) y [seguridad por fila](https://supabase.com/docs/guides/database/postgres/row-level-security). La compilación utiliza [Vite](https://vite.dev/guide/).
+La configuración comprueba el adaptador local antes de iniciar esas pruebas. Crean/modifican listas locales; no usar una base local destinada a conservar datos reales. Se utiliza Edge instalado en Windows; en otro entorno hay que adaptar el navegador de Playwright. No hay GitHub Actions configurado: el despliegue automático de Cloudflare ejecuta el comando de build configurado allí, no toda esta batería de pruebas.
+
+## Producción y datos privados
+
+El merge a `main` activa el despliegue nativo de Cloudflare. Las migraciones SQL, importaciones de catálogos, PDF y cuentas se administran aparte; no se aplican automáticamente con ese merge. No hace falta desplegar el frontend para consultar un catálogo recién importado en Supabase.
+
+Los archivos `.env*` privados, `sources.local.json`, `sources.pilot.local.json`, `data/`, SQLite y PDF están excluidos de Git y de `dist/`. Solo las claves publicables pueden formar parte del frontend; nunca usar claves administrativas en variables `VITE_*`. Las migraciones aplicadas son inmutables: cualquier cambio de esquema necesita una migración nueva.

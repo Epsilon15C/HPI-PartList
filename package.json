@@ -1,6 +1,6 @@
 {
   "name": "manuales-repuestos",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -15,7 +15,10 @@
     "check": "tsc --noEmit",
     "format": "prettier --write src",
     "format:check": "prettier --check src",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "catalog:prepare": "node scripts/prepare-pilot.mjs",
+    "catalog:verify": "node scripts/verify-pilot.mjs",
+    "release:check": "npm run format:check && npm run test:import && npm run test:db && npm run catalog:verify && npm run build -- --mode pilot && node scripts/check-pages-build.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
