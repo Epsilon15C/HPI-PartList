@@ -1,6 +1,9 @@
 import { Fragment, useState } from 'react';
 import { ArrowUpRight, Info, Plus, X } from 'lucide-react';
 import type { Part, PartsPage, Section } from '../types';
+import ItemCategory from '../../quotes/components/ItemCategory';
+import type { ItemCategory as Category, QuoteItem } from '../../quotes/types';
+import { categoryDefinition } from '../../quotes/categories';
 
 const labels: Record<string, string> = {
   reference: 'Referencia',
@@ -17,9 +20,13 @@ type Props = {
   quantities: Record<string, string>;
   canAdd: boolean;
   onQuantity: (id: string, value: string) => void;
-  onAdd: (part: Part) => void;
+  showCategory?: boolean;
+  categories: Record<string, Category | null>;
+  onCategory: (id: string, category: Category | null) => void;
+  onAdd: (part: Part, category?: Category | null) => void;
   onPdf: (page: number) => void;
   addedQuantities?: Map<string, number>;
+  addedItems?: Pick<QuoteItem, 'occurrence_id' | 'category'>[];
 };
 
 export default function CatalogTable({
@@ -33,12 +40,22 @@ export default function CatalogTable({
   onAdd,
   onPdf,
   addedQuantities,
+  addedItems = [],
+  showCategory = false,
+  categories,
+  onCategory,
 }: Props) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const savedCategories = new Map<string, Set<Category | null>>();
+  for (const item of addedItems) {
+    const values = savedCategories.get(item.occurrence_id) || new Set<Category | null>();
+    values.add(item.category || null);
+    savedCategories.set(item.occurrence_id, values);
+  }
   const sectionNames = new Map(sections.map((section) => [section.id, section.title]));
   const sectionById = new Map(sections.map((section) => [section.id, section]));
   const showGroup = !group && sections.some((section) => section.kind === 'group');
-  const columnCount = showGroup ? 9 : 8;
+  const columnCount = (showGroup ? 9 : 8) + (showCategory ? 1 : 0);
   return (
     <div
       className="table-scroll"
@@ -46,7 +63,13 @@ export default function CatalogTable({
       role="region"
       aria-label="Repuestos del manual; desplazamiento horizontal disponible"
     >
-      <table className={'parts-table' + (showGroup ? ' with-groups' : '')}>
+      <table
+        className={
+          'parts-table' +
+          (showGroup ? ' with-groups' : '') +
+          (showCategory ? ' with-categories' : '')
+        }
+      >
         <colgroup>
           <col className="col-position" />
           <col className="col-number" />
@@ -56,6 +79,7 @@ export default function CatalogTable({
           <col className="col-manual-quantity" />
           <col className="col-pdf" />
           <col className="col-request" />
+          {showCategory && <col className="col-category" />}
           <col className="col-add" />
         </colgroup>
         <thead>
@@ -70,6 +94,15 @@ export default function CatalogTable({
             <th scope="col" className="request-cell">
               Solicitar
             </th>
+            {showCategory && (
+              <th
+                scope="col"
+                className="category-cell"
+                title="Categoría del repuesto que vas a agregar"
+              >
+                Categoría
+              </th>
+            )}
             <th scope="col" className="add-cell">
               <span className="sr-only">Agregar</span>
             </th>
@@ -87,6 +120,14 @@ export default function CatalogTable({
           ) : (
             page.data.map((part) => {
               const valid = part.classification === 'part';
+              const inListCategories = [...(savedCategories.get(part.id) || [])];
+              const mixed = inListCategories.length > 1;
+              const savedCategory = !mixed ? inListCategories[0] : null;
+              const hasDraftCategory = Object.prototype.hasOwnProperty.call(categories, part.id);
+              const selectedCategory = hasDraftCategory ? categories[part.id] : savedCategory;
+              const categorySummary = inListCategories
+                .map((value) => categoryDefinition(value)?.label || 'Sin categoría')
+                .join(' · ');
               const subgroup = sectionNames.get(part.section_id) || '—';
               const partSection = sectionById.get(part.section_id);
               const mainGroup =
@@ -98,13 +139,35 @@ export default function CatalogTable({
               const detailId = 'part-details-' + part.id;
               return (
                 <Fragment key={part.id}>
-                  <tr className={'part-row' + (!valid ? ' informational' : '')}>
-                    <td className="position">{part.position || '—'}</td>
+                  <tr
+                    className={'part-row' + (!valid ? ' informational' : '')}
+                    data-category={savedCategory || undefined}
+                    data-mixed-categories={mixed || undefined}
+                  >
+                    <td className="position">
+                      {(mixed || savedCategory) && (
+                        <span className="catalog-category-stripe" aria-hidden="true">
+                          {inListCategories.map((value) => (
+                            <span key={value || 'none'} data-category={value || undefined} />
+                          ))}
+                        </span>
+                      )}
+                      {part.position || '—'}
+                    </td>
                     <td>
                       <strong className="part-number">{part.part_number || 'Sin N/P'}</strong>
                       {Boolean(addedQuantities?.has(part.id)) && (
                         <span className="added-indicator">
                           En lista: {addedQuantities?.get(part.id)}
+                        </span>
+                      )}
+                      {mixed && (
+                        <span
+                          className="added-category-summary"
+                          title={categorySummary}
+                          aria-label={'Categorías en lista: ' + categorySummary}
+                        >
+                          {inListCategories.length} categorías
                         </span>
                       )}
                       {!valid && <span className="info-tag">{labels[part.classification]}</span>}
@@ -171,6 +234,19 @@ export default function CatalogTable({
                         />
                       )}
                     </td>
+                    {showCategory && (
+                      <td className="category-cell">
+                        {valid && (
+                          <ItemCategory
+                            value={selectedCategory}
+                            mixed={mixed && !hasDraftCategory}
+                            partNumber={part.part_number + ' posición ' + part.position}
+                            disabled={!canAdd}
+                            onChange={(category) => onCategory(part.id, category)}
+                          />
+                        )}
+                      </td>
+                    )}
                     <td className="add-cell">
                       {valid && (
                         <button
@@ -180,7 +256,7 @@ export default function CatalogTable({
                             canAdd ? 'Agregar a la lista' : 'Abre una lista en edición para agregar'
                           }
                           aria-label={'Agregar ' + part.part_number}
-                          onClick={() => onAdd(part)}
+                          onClick={() => onAdd(part, selectedCategory ?? null)}
                         >
                           <Plus size={17} />
                         </button>

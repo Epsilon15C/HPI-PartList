@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Manual, Part } from '../../manuals/types';
-import type { LastAddition } from '../types';
+import type { LastAddition, ItemCategory, BulkAdditionEntry, QuoteItem } from '../types';
 import type { QuoteDraft } from './useQuoteDraft';
 import type { DialogRequest } from '../../../shared/components/ActionDialog';
 export function useQuoteItems(
@@ -13,7 +13,7 @@ export function useQuoteItems(
   const { leaseRef, change } = draft;
   const [lastAddition, setLastAddition] = useState<LastAddition | null>(null);
   const [quantities, setQuantities] = useState<Record<string, string>>({});
-  async function addPart(part: Part) {
+  async function addPart(part: Part, category: ItemCategory | null = null) {
     const current = leaseRef.current;
     if (!current?.valid) {
       setError('Crea una lista o abre una existente para editar antes de agregar piezas.');
@@ -76,7 +76,7 @@ export function useQuoteItems(
               id: itemId,
               occurrence_id: part.id,
               quantity,
-              category: null,
+              category,
               notes: '',
               part_number: part.part_number,
               description: part.description,
@@ -96,6 +96,60 @@ export function useQuoteItems(
     });
     setError('');
   }
+  function addSubgroup(
+    entries: BulkAdditionEntry[],
+    expected: { listId: string; token: string; manual: Manual; sectionId: string; title: string },
+  ) {
+    const current = leaseRef.current;
+    if (
+      !current?.valid ||
+      current.quote.id !== expected.listId ||
+      current.token !== expected.token
+    ) {
+      throw new Error('Se perdió el permiso de edición. Cierra y vuelve a abrir la operación.');
+    }
+    const existing = new Set(current.items.map((item) => item.occurrence_id));
+    const ids = new Set<string>();
+    if (!entries.length) throw new Error('No hay piezas nuevas para agregar.');
+    for (const entry of entries) {
+      if (existing.has(entry.part.id) || ids.has(entry.part.id)) {
+        throw new Error('La lista cambió. Vuelve a abrir el resumen para revisar los duplicados.');
+      }
+      if (
+        entry.part.classification !== 'part' ||
+        entry.part.manual_id !== expected.manual.id ||
+        entry.part.section_id !== expected.sectionId ||
+        !Number.isFinite(entry.quantity) ||
+        entry.quantity <= 0
+      ) {
+        throw new Error('Revisa el subgrupo y las cantidades antes de agregar.');
+      }
+      ids.add(entry.part.id);
+    }
+    const items: QuoteItem[] = entries.map(({ part, quantity, category }) => ({
+      id: crypto.randomUUID(),
+      occurrence_id: part.id,
+      quantity,
+      category,
+      notes: '',
+      part_number: part.part_number,
+      description: part.description,
+      unit: part.unit,
+      manual_title: expected.manual.title,
+      pdf_page: part.pdf_page,
+    }));
+    change((value) => ({ ...value, items: [...value.items, ...items] }));
+    setLastAddition({
+      listId: current.quote.id,
+      itemId: items[0].id,
+      partNumber: expected.title,
+      quantity: items.length,
+      previousQuantity: null,
+      afterQuantity: 0,
+      batchItems: items,
+    });
+    setError('');
+  }
   function undoAddition() {
     if (
       !lastAddition ||
@@ -103,6 +157,27 @@ export function useQuoteItems(
       !leaseRef.current.valid
     )
       return;
+    if (lastAddition.batchItems) {
+      const snapshots = lastAddition.batchItems;
+      const changed = snapshots.some((before) => {
+        const item = leaseRef.current!.items.find((value) => value.id === before.id);
+        return (
+          !item ||
+          Number(item.quantity) !== Number(before.quantity) ||
+          (item.category || null) !== (before.category || null) ||
+          item.notes !== before.notes
+        );
+      });
+      if (changed) {
+        setError('Hay cambios posteriores en las piezas del lote. Revísalas antes de retirarlas.');
+        return;
+      }
+      const ids = new Set(snapshots.map((item) => item.id));
+      change((value) => ({ ...value, items: value.items.filter((item) => !ids.has(item.id)) }));
+      setLastAddition(null);
+      setError('');
+      return;
+    }
     const item = leaseRef.current.items.find((value) => value.id === lastAddition.itemId);
     if (!item) {
       setLastAddition(null);
@@ -131,5 +206,13 @@ export function useQuoteItems(
     setLastAddition(null);
   }
 
-  return { lastAddition, setLastAddition, quantities, setQuantities, addPart, undoAddition };
+  return {
+    lastAddition,
+    setLastAddition,
+    quantities,
+    setQuantities,
+    addPart,
+    addSubgroup,
+    undoAddition,
+  };
 }

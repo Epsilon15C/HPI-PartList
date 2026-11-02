@@ -2,8 +2,15 @@ import { createContext } from 'react';
 
 import type { PageControls } from '../../shared/pagination';
 import { useRequiredContext } from '../../shared/hooks/useRequiredContext';
-import type { Part } from '../manuals/types';
-import type { Quote, QuoteItem, Editor, LastAddition } from './types';
+import type { Manual, Part } from '../manuals/types';
+import type {
+  Quote,
+  QuoteItem,
+  Editor,
+  LastAddition,
+  ItemCategory,
+  BulkAdditionEntry,
+} from './types';
 
 export type QuoteEditorWorkspace = {
   editor: Editor | null;
@@ -17,7 +24,17 @@ export type QuoteEditorWorkspace = {
   quantities: Record<string, string>;
   setQuantity: (id: string, value: string) => void;
   addedQuantities: Map<string, number>;
-  addPart: (part: Part) => Promise<void>;
+  addPart: (part: Part, category?: ItemCategory | null) => Promise<void>;
+  addSubgroup: (
+    entries: BulkAdditionEntry[],
+    expected: {
+      listId: string;
+      token: string;
+      manual: Manual;
+      sectionId: string;
+      title: string;
+    },
+  ) => void;
   execute: (action: () => Promise<void>) => Promise<void>;
   activity: 'add' | 'review';
   itemPagination: PageControls;

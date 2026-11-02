@@ -1,3 +1,6 @@
+import { useState } from 'react';
+import AddSubgroupDialog from '../../features/quotes/components/AddSubgroupDialog';
+import type { ItemCategory } from '../../features/quotes/types';
 import { ArrowUpRight, Check, Search, X } from 'lucide-react';
 import CatalogTable from '../../features/manuals/components/CatalogTable';
 import Pagination from '../../shared/components/Pagination';
@@ -38,10 +41,34 @@ export default function CatalogPage() {
     setQuantity,
     addedQuantities,
     addPart,
+    addSubgroup,
     execute,
   } = useQuoteEditor();
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [categoryChoices, setCategoryChoices] = useState<
+    Record<string, Record<string, ItemCategory | null>>
+  >({});
+  const categories = categoryChoices[editor?.quote.id || ''] || {};
+  const selectedSubgroup = sections.data?.find(
+    (value) => value.id === section && value.kind === 'subgroup',
+  );
   return (
     <>
+      {bulkOpen && editor && activeManual && selectedSubgroup && (
+        <AddSubgroupDialog
+          manual={activeManual}
+          section={selectedSubgroup}
+          editor={editor}
+          quantities={quantities}
+          categories={categories}
+          busy={working || saving}
+          onCancel={() => setBulkOpen(false)}
+          onConfirm={(entries, expected) => {
+            addSubgroup(entries, expected);
+            setBulkOpen(false);
+          }}
+        />
+      )}
       {editor && (
         <section className="selection-summary" aria-label="Resumen de selección">
           <div>
@@ -61,14 +88,23 @@ export default function CatalogPage() {
         <div className="addition-notice" role="status">
           <Check size={18} />
           <span>
-            {lastAddition.previousQuantity === null ? 'Se agregó' : 'Se sumó'}{' '}
-            <strong>{lastAddition.partNumber}</strong> · Cantidad: {lastAddition.quantity}
+            {lastAddition.batchItems ? (
+              <>
+                Se agregaron {lastAddition.batchItems.length} piezas de{' '}
+                <strong>{lastAddition.partNumber}</strong>
+              </>
+            ) : (
+              <>
+                {lastAddition.previousQuantity === null ? 'Se agregó' : 'Se sumó'}{' '}
+                <strong>{lastAddition.partNumber}</strong> · Cantidad: {lastAddition.quantity}
+              </>
+            )}
           </span>
           <button disabled={working || saving || !editor.valid} onClick={undoAddition}>
-            Deshacer
+            {lastAddition.batchItems ? 'Deshacer adición' : 'Deshacer'}
           </button>
           <button disabled={working} onClick={() => showReview(lastAddition.itemId)}>
-            Ver ítem agregado
+            {lastAddition.batchItems ? 'Revisar lista' : 'Ver ítem agregado'}
           </button>
         </div>
       )}
@@ -162,6 +198,21 @@ export default function CatalogPage() {
             onSection={setSection}
             loading={sections.isPending}
           />
+          {editor && (
+            <div className="subgroup-bulk-actions">
+              <button
+                disabled={!selectedSubgroup || !editor.valid || working || saving}
+                title={
+                  !selectedSubgroup
+                    ? 'Selecciona un subgrupo concreto'
+                    : 'Agregar todas las piezas nuevas del subgrupo'
+                }
+                onClick={() => setBulkOpen(true)}
+              >
+                Agregar repuestos del subgrupo
+              </button>
+            </div>
+          )}
           <div className="table-caption">
             <span>
               {parts.data?.count?.toLocaleString('es-PE') || 0} registros
@@ -170,15 +221,26 @@ export default function CatalogPage() {
             <span>Cantidad del manual ≠ cantidad a solicitar</span>
           </div>
           <CatalogTable
+            key={editor?.quote.id || 'browse'}
+            showCategory={Boolean(editor)}
             group={group}
             page={parts.data}
             loading={parts.isPending}
             sections={sections.data || []}
             quantities={quantities}
+            categories={categories}
+            onCategory={(id, category) => {
+              if (!editor) return;
+              setCategoryChoices((current) => ({
+                ...current,
+                [editor.quote.id]: { ...current[editor.quote.id], [id]: category },
+              }));
+            }}
             canAdd={Boolean(editor?.valid) && !saving && !working}
             addedQuantities={addedQuantities}
+            addedItems={editor?.items}
             onQuantity={(id, value) => setQuantity(id, value)}
-            onAdd={(part) => void execute(() => addPart(part))}
+            onAdd={(part, category) => void execute(() => addPart(part, category))}
             onPdf={(page) => openPdf(activeManual, page)}
           />
           <Pagination

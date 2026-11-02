@@ -141,8 +141,15 @@ export default function App() {
     pageSize,
   });
   const { lists, filteredLists, routeSnapshot } = useQuoteQueries(user, listSearch, route);
-  const { lastAddition, setLastAddition, quantities, setQuantities, addPart, undoAddition } =
-    useQuoteItems(draft, activeManual, ask, showReview, setError);
+  const {
+    lastAddition,
+    setLastAddition,
+    quantities,
+    setQuantities,
+    addPart,
+    addSubgroup,
+    undoAddition,
+  } = useQuoteItems(draft, activeManual, ask, showReview, setError);
   const { routeLeaseError, setRouteLeaseError, loadingEditor, retryLease } = useQuoteLease(
     user,
     route,
@@ -339,6 +346,7 @@ export default function App() {
     setQuantity: (id, value) => setQuantities((current) => ({ ...current, [id]: value })),
     addedQuantities,
     addPart,
+    addSubgroup,
     activity: quoteMode,
     itemPagination,
     focusItemId,

@@ -85,3 +85,21 @@ Gestionar altas, nombre visible y bajas mediante [CUENTAS_PILOTO.md](CUENTAS_PIL
 Si una lista está bloqueada, terminar la edición en la sesión original o esperar el vencimiento del permiso; no modificar los tokens ni borrar filas de bloqueo por rutina. Si falla el guardado, conservar el borrador en pantalla y revisar el error antes de salir. Si una página PDF no abre, distinguir la limitación aceptada de BTI de un objeto ausente o un error de acceso.
 
 Registrar fecha, URL, pasos y mensaje del problema, evitando incluir contraseñas o tokens. Comprobar primero en local; cualquier diagnóstico con datos reales debe hacerse deliberadamente y con alcance limitado.
+
+
+## Categoría al agregar repuestos
+
+Durante la edición, la tabla del catálogo muestra Categoría después de Solicitar y antes del botón Agregar. La selección corresponde a la próxima adición: se incorpora al crear la línea, mantiene las mismas opciones/colores de Revisar lista y se exporta con las reglas existentes. Puede dejarse Sin categoría. Para modificar una línea ya agregada, utilizar Revisar lista.
+
+Al sumar cantidades a una línea existente se conserva su categoría. Agregar otra línea utiliza la categoría seleccionada en el catálogo. Para repuestos ya presentes, el selector recupera la categoría de sus líneas al volver desde Revisar lista o al recargar los datos guardados. Una barra lateral refleja las categorías de la lista; si hay varias distintas, muestra segmentos de sus colores, un contador y la opción Varias categorías. Los cambios de categoría efectuados en Revisar lista también se reflejan al regresar. Elegir otra categoría en el catálogo prepara la próxima adición; no modifica las líneas anteriores ni se traslada a otra lista. No se requiere una migración SQL.
+
+
+## Agregar un subgrupo completo
+
+Durante la edición, seleccionar un subgrupo concreto y pulsar Agregar repuestos del subgrupo sobre la tabla. El modal consulta todas sus páginas e ignora la búsqueda general, sin incluir otros subgrupos dependientes. Muestra piezas nuevas, piezas ya presentes que se omiten, registros informativos excluidos y cantidades pendientes.
+
+Las cantidades positivas del manual se proponen como cantidades solicitadas; se respetan las introducidas por fila. Completar todas las pendientes antes de confirmar, sin asumir una unidad. La categoría común se aplica a las piezas sin una categoría previamente elegida; las selecciones individuales se conservan. Las piezas ya presentes no cambian ni suman cantidades mediante esta operación.
+
+La confirmación incorpora las piezas nuevas al borrador como un solo cambio; el autoguardado y la exportación usan los mecanismos existentes. Si la lectura completa falla o se pierde el permiso de edición, no se agrega un lote parcial. La confirmación vuelve a comprobar la identidad de la lista, el permiso, el subgrupo, las cantidades y los duplicados.
+
+Deshacer adición retira el último lote completo mientras sus piezas no hayan sido modificadas. Si se cambiaron cantidades, categorías, notas o se retiró una pieza del lote, se conserva el estado actual y se pide revisar las líneas; no se eliminan cambios posteriores silenciosamente. El último lote es un control temporal de la sesión, no un historial de deshacer persistente.

@@ -7,7 +7,7 @@ Fecha de preparación: **2 de noviembre de 2026**. Estado: versión preparada y 
 - Biblioteca con 20 manuales, 8.075 apariciones de repuestos y 564 secciones, identificación de documentos, búsqueda y filtros.
 - Consulta de grupos/subgrupos según la estructura de cada fuente, cantidades originales y referencias PDF.
 - Listas compartidas identificadas con códigos `LISREP`, nombre, OT, referencia/equipo y observaciones; consulta, edición, duplicación, eliminación con aviso y búsqueda.
-- Adición de repuestos, manejo de duplicados, ajuste de cantidades, categorías y observaciones, autoguardado y un editor por lista.
+- Adición individual o por subgrupo completo, con resumen, cantidades pendientes, omisión de duplicados, categoría común y deshacer lote; selección de categoría junto a la cantidad solicitada; manejo de duplicados, ajuste de cantidades/categorías/observaciones, autoguardado y un editor por lista.
 - Excel con Ítem, N/P, Descripción, Cantidad en formato General, Unidad, Observaciones y Categoría con su color. OT, manual y página PDF no forman parte del Excel.
 - Autenticación de Supabase, perfiles habilitados, RLS, PDF privados y despliegue del frontend mediante la integración nativa GitHub/Cloudflare Pages.
 
@@ -28,7 +28,7 @@ Versión `1.0.0` registrada en `package.json` y el lockfile; comandos `catalog:p
 Resultados del 2 de noviembre de 2026:
 
 - `npm run release:check`: aprobado. Formato, 8 pruebas del importador, 17 de base de datos, paquete de 20 manuales, TypeScript, compilación conectada y revisión de `dist/`.
-- 13 pruebas de navegador aprobadas en Edge, con el adaptador local y el nuevo control previo de entorno.
+- 16 pruebas de navegador aprobadas en Edge, con el adaptador local y el nuevo control previo de entorno.
 - Control de entorno comprobado además contra una URL remota y contra un localhost sin adaptador: ambos rechazados antes de iniciar pruebas.
 - Compilación final servida localmente: `/`, `/manuales` y `/listas` muestran el ingreso real, sin identidades ni API locales y sin errores de JavaScript. No se utilizaron cuentas reales ni escrituras remotas en esa comprobación.
 - El build informa de algunos chunks superiores a 500 kB (PDF/Excel/interfaz). No impide compilar ni desplegar; no se certificaron tiempos de carga o rendimiento bajo concurrencia.

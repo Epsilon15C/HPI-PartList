@@ -92,6 +92,7 @@ test('workspace, additions, duplicate decisions, shared editing and latest-versi
   await add.click();await duplicate.getByRole('button',{name:'Sumar cantidades',exact:true}).click();
   await expect(page.locator('.part-row').filter({hasText:'VPS25H'}).first()).toContainText('En lista: 5');
   await page.getByRole('button',{name:'Deshacer',exact:true}).click();
+  await page.locator('.part-row').filter({has:add}).getByRole('combobox').selectOption('');
   await add.click();await duplicate.getByRole('button',{name:'Agregar otra línea',exact:true}).click();
   await page.getByRole('button',{name:'Ver ítem agregado',exact:true}).click();
   await expect(page.locator('.review-item')).toHaveCount(2);

@@ -6,11 +6,13 @@ export default function ItemCategory({
   value,
   partNumber,
   disabled,
+  mixed = false,
   onChange,
 }: {
   value?: Category | null;
   partNumber: string;
   disabled?: boolean;
+  mixed?: boolean;
   onChange?: (category: Category | null) => void;
 }) {
   if (!onChange)
@@ -27,13 +29,18 @@ export default function ItemCategory({
         data-category={value || undefined}
         aria-label={'Categoría de ' + partNumber}
         disabled={disabled}
-        value={value || ''}
+        value={mixed ? '__mixed__' : value || ''}
         onChange={(event) =>
           onChange(
             categories.find((category) => category.value === event.target.value)?.value || null,
           )
         }
       >
+        {mixed && (
+          <option value="__mixed__" disabled>
+            Varias categorías
+          </option>
+        )}
         <option value="">Sin categoría</option>
         {categories.map((category) => (
           <option key={category.value} value={category.value}>
