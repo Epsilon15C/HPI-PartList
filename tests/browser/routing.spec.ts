@@ -36,7 +36,7 @@ test('manual links, filters and pagination survive reload and browser history; m
   const filteredUrl=page.url();await page.reload();
   await expect(page.getByRole('combobox',{name:'Subgrupo',exact:true})).toHaveValue(first.title);
   await expect(page.getByRole('navigation',{name:'Paginación de repuestos'})).toContainText('Página 2 de');
-  await page.getByRole('button',{name:'Cambiar manual',exact:true}).click();await page.getByRole('dialog',{name:'Seleccionar manual'}).getByLabel('Buscar manual',{exact:true}).fill('4266660');await page.getByRole('dialog',{name:'Seleccionar manual'}).getByRole('button',{name:'Seleccionar Dana Spicer — Transmission R32362-633',exact:true}).click();const secondUrl=page.url();expect(secondUrl).not.toContain(new URL(firstUrl).pathname);
+  await page.getByRole('button',{name:'Cambiar manual',exact:true}).click();await page.getByRole('dialog',{name:'Seleccionar manual'}).getByLabel('Buscar manual',{exact:true}).fill('4263443');await page.getByRole('dialog',{name:'Seleccionar manual'}).getByRole('button',{name:'Seleccionar Dana Spicer — Convertidor CL8552-23',exact:true}).click();const secondUrl=page.url();expect(secondUrl).not.toContain(new URL(firstUrl).pathname);
   await page.goBack();await expect(page).toHaveURL(filteredUrl);await expect(page.getByRole('combobox',{name:'Subgrupo',exact:true})).toHaveValue(first.title);
   await page.goForward();await expect(page).toHaveURL(secondUrl);
   await page.getByLabel('Buscar repuesto').fill('GEAR');await page.getByLabel('Registros por página de repuestos',{exact:true}).selectOption('20');

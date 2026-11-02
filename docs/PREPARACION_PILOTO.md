@@ -1,4 +1,6 @@
-# Preparación del piloto privado
+# Paquete privado de catálogos (nombre histórico: piloto)
+
+Guía técnica del paquete. Para la operación actual de producción consultar [MANTENIMIENTO.md](MANTENIMIENTO.md) y [PUBLICACION_CLOUDFLARE.md](PUBLICACION_CLOUDFLARE.md). Las secciones sobre creación y carga inicial se conservan como referencia del arranque, no como tareas pendientes ni instrucciones para reiniciar el proyecto existente. Los comandos `catalog:prepare` y `catalog:verify` son los nombres vigentes; los alias `pilot:*` siguen funcionando.
 
 Esta etapa prepara y comprueba archivos sin conectarse a Supabase, crear usuarios, publicar la web o modificar `data/local-postgres`. Los SQLite y PDF originales se abren solo para lectura. El paquete contiene únicamente catálogos; no traslada cuentas simuladas, listas locales ni tokens de edición.
 

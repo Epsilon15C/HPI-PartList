@@ -21,24 +21,25 @@
       ]
     },
     {
-      "code": "dana-r32362-633",
-      "adapter": "dana",
-      "title": "Dana Spicer — Transmission R32362-633",
+      "code": "dana-power-transmision-r32362-633",
+      "adapter": "dana_component",
+      "title": "Dana Spicer — Transmisión de Potencia R32362-633 — 20/10/2015",
       "manufacturer": "DANA SPICER",
-      "database": "C:/ruta/transmision_R32362_633.db",
-      "pdf": "C:/ruta/R32362-633.pdf",
       "manual_class": "Componente",
-      "equipment_type": "Eje Transmisión",
+      "equipment_type": "Transmisión de Potencia/Power Transmission",
       "model": "R32362-633",
       "part_number": "4266660",
+      "document_code": "TPL-2640",
+      "edition_revision": "20/10/2015",
       "part_number_applicable": true,
-      "document_code": null,
-      "edition_revision": null,
+      "database": "C:/ruta/Power_Transmision_R32362_633.db",
+      "pdf": "C:/ruta/Power_Transmision_R32362_633.pdf",
+      "metadata_file": "C:/ruta/Power_Transmision_R32362_633.txt",
       "search_aliases": [
         "DANA",
         "DANA-SPICER",
         "DANASPICER",
-        "Dana Spicer Off-Highway"
+        "Power_Transmision_R32362_633"
       ]
     }
   ]

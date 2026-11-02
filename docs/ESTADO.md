@@ -1,6 +1,12 @@
 # Estado de implementación
 
-Actualizado: 27 de octubre de 2026.
+Actualizado: 2 de noviembre de 2026.
+
+## Estado vigente
+
+Versión 1.0.0 preparada y validada localmente para producción interna sobre los proyectos existentes. Catálogo: 20 manuales y 8.075 apariciones. La versión y las condiciones aceptadas se describen en [VERSION_1_0.md](VERSION_1_0.md); la operación vigente, en [MANTENIMIENTO.md](MANTENIMIENTO.md). Las secciones siguientes son el historial cronológico de implementación y no una lista actual de pendientes.
+
+## Historial
 
 ## Implementado localmente
 
@@ -74,3 +80,21 @@ Incorporados 18 manuales nuevos (3 convertidores, 11 ejes y 4 transmisiones), co
 No hubo cambios de esquema ni de permisos, ni modificación de catálogos existentes, perfiles o listas. No se requiere un nuevo despliegue de Cloudflare. Se regeneró y verificó el paquete del piloto completo. Pasaron 8 pruebas del importador, 17 de base de datos, la validación transaccional y de contenido del lote, las 13 pruebas existentes de navegador (una se ajustó y repitió por paginación) y una prueba adicional de las tres familias nuevas con PDF, lista y Excel. Las pruebas de interfaz son locales. La comparación final de registros y archivos se hizo contra Supabase real.
 
 Procedimiento y observaciones de identificación: `docs/IMPORTACION_DANA.md`. Evidencia detallada privada y respaldo previo: `data/dana-import/`.
+
+
+## 2 de noviembre de 2026 — Retiro de catálogo
+
+Eliminado de Supabase Dana Spicer — Transmission R32362-633 y su PDF, con respaldo y comprobación de dependencias. Quedan 19 manuales y 7.673 apariciones. Los otros catálogos, listas y perfiles no cambiaron. Fuentes y paquete del piloto actualizados. La copia local se ocultó conservando una lista de pruebas que lo referencia. Procedimiento: [RETIRO_CATALOGO_DANA.md](RETIRO_CATALOGO_DANA.md).
+
+Se completó también la eliminación definitiva en la base local después de verificar que ya no existían listas relacionadas: 19 manuales y 7.673 apariciones restantes, sin cambios en los otros datos.
+
+## 2 de noviembre de 2026 — Nueva digitalización R32362-633
+
+Importado el catálogo de `32000_SI` en Supabase y localmente: modelo R32362-633, N/P 4266660, documento TPL-2640, edición 20/10/2015. Contiene 402 apariciones, 16 subgrupos y PDF completo de 46 páginas. Total: 20 manuales y 8.075 apariciones. Se verificaron contenido remoto, PDF y preservación de datos anteriores; paquete del piloto regenerado y validado. El catálogo previamente retirado permanece ausente. Detalles en [IMPORTACION_DANA.md](IMPORTACION_DANA.md).
+
+
+## Preparación de HPI PartList 1.0.0 — 2 de noviembre de 2026
+
+Versión y lockfile actualizados a 1.0.0, documentación de producción/mantenimiento/cuentas revisada, alias de catálogo y comando de verificación de entrega añadidos. La configuración de Playwright ahora rechaza entornos sin adaptador local antes de ejecutar pruebas.
+
+Pasaron formato, 8 pruebas del importador, 17 de base de datos, verificación del paquete, TypeScript, build, revisión de los archivos publicados, 13 pruebas de navegador y comprobación anónima de la compilación final en tres rutas. Se mantiene como condición aceptada el PDF BTI de 400/722 páginas y la recuperación completa diferida; la base local no copia las listas ni cuentas reales. Publicación pendiente del merge del responsable a main y del despliegue nativo de Cloudflare. No se aplicó SQL ni se modificó producción durante esta preparación de versión.

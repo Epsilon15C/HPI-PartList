@@ -57,3 +57,17 @@ Pasaron 8 pruebas del importador, 17 de base de datos y la validación del paque
 ## Resultado remoto
 
 La carga en Supabase se completó y se verificó registro por registro: 18 manuales nuevos, 3.528 apariciones y 174 subgrupos. El catálogo total contiene 20 manuales y 8.075 apariciones. Los catálogos originales, perfiles y listas permanecieron iguales. Los 18 PDF nuevos se descargaron y coincidieron por SHA-256; el bucket continúa privado. Evidencia privada: `data/dana-import/remote-verification.json` y `storage-verification.json`.
+
+## Incorporación R32362-633 desde 32000_SI — 2 de noviembre de 2026
+
+Se incorporó una nueva digitalización desde la carpeta `32000_SI`, utilizando `Power_Transmision_R32362_633.db`, su PDF y el TXT de identificación. El TXT real indica modelo R32362-633, N/P 4266660, documento TPL-2640 y edición 20/10/2015. La portada coincide en modelo, número de parte, documento y mes/año. No se utilizó la identificación de ejemplo del mensaje del usuario.
+
+Se empleó el adaptador existente `dana_component`, sin cambios de esquema: 402 apariciones, 16 subgrupos, 27 referencias a páginas de tablas y PDF completo de 46 páginas (948.242 bytes). Las clasificaciones de origen se conservan, incluidas las filas no aplicables y sin número de parte. El código nuevo es `dana-power-transmision-r32362-633`; el catálogo retirado `dana-r32362-633` permanece ausente.
+
+Se validó el seed repetido en PGlite antes de cargarlo, comprobando contenido exacto, preservación de listas/perfiles y permisos. Se respaldó Supabase antes de la operación. Se subió el PDF al bucket privado y se descargó para verificar SHA-256; luego se aplicó exclusivamente el seed de un manual, dentro de su transacción, mediante `npx supabase db query --remote --yes --file data/import-32000-si/generated/seed.sql --output json`. No se modificaron las diez migraciones existentes.
+
+La comparación remota antes/después verificó el manual y cada registro nuevo, la igualdad de todos los datos de los otros 19 catálogos, listas/perfiles y objetos de Storage anteriores, y la integridad de los tres archivos originales. Total actual: 20 manuales y 8.075 apariciones. Evidencia privada: `data/import-32000-si/verification.json`; respaldos y comandos de preparación en la misma carpeta.
+
+Se registró la nueva fuente en los dos manifiestos locales, se actualizó la base local y se regeneró/verificó el paquete del piloto. No se necesita desplegar nuevamente Cloudflare para consultar el manual cargado en Supabase.
+
+La prueba local de interfaz pasó: búsqueda por modelo, selección del nuevo manual, adición de un repuesto, apertura del PDF, revisión de la lista y exportación a Excel. Se reinició Vite para que cargara el seed actualizado; la primera ejecución de la prueba no encontraba el manual porque el servidor mantenía la biblioteca anterior en memoria. Las listas temporales de la comprobación se retiraron.

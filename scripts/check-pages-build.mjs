@@ -5,7 +5,7 @@ import {resolve,relative,extname} from 'node:path';
 import {loadEnv} from 'vite';
 
 const env=loadEnv('pilot',process.cwd(),'VITE_');
-assert.ok(env.VITE_SUPABASE_URL&&env.VITE_SUPABASE_PUBLISHABLE_KEY,'Completar .env.pilot antes de publicar');
+assert.ok(env.VITE_SUPABASE_URL&&env.VITE_SUPABASE_PUBLISHABLE_KEY,'Configurar las variables Supabase de publicación (.env.pilot en local o variables de Cloudflare)');
 const project=new URL(env.VITE_SUPABASE_URL);
 assert.equal(project.protocol,'https:');
 assert.ok(env.VITE_SUPABASE_PUBLISHABLE_KEY.startsWith('sb_publishable_'),'La web requiere una clave publicable');
@@ -27,8 +27,8 @@ await visit(root);
 assert.ok(files.length>0&&files.length<=1000);
 assert.equal((await readFile(resolve(root,'_redirects'),'utf8')).trim(),'/* /index.html 200','Falta el fallback de rutas SPA');
 const javascript=(await Promise.all(files.filter(file=>file.name.endsWith('.js')).map(file=>readFile(resolve(root,file.name),'utf8')))).join('\n');
-assert.ok(javascript.includes(env.VITE_SUPABASE_URL),'La compilación no apunta al proyecto del piloto');
-assert.ok(javascript.includes(env.VITE_SUPABASE_PUBLISHABLE_KEY),'La compilación no incluye la clave publicable del piloto');
+assert.ok(javascript.includes(env.VITE_SUPABASE_URL),'La compilación no apunta al proyecto Supabase configurado');
+assert.ok(javascript.includes(env.VITE_SUPABASE_PUBLISHABLE_KEY),'La compilación no incluye la clave publicable configurada');
 const report={status:'passed',checkedAt:new Date().toISOString(),supabaseHost:project.hostname,
   spaFallback:true,frontendOnly:true,files:files.sort((a,b)=>a.name.localeCompare(b.name))};
 await mkdir('data/pilot',{recursive:true});
