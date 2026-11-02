@@ -94,3 +94,22 @@ export async function pdfUrl(manual: Manual): Promise<string> {
   if (error) throw new Error(error.message);
   return data.signedUrl;
 }
+
+// Read every page of this exact subgroup, independently of UI search and pagination.
+export async function subgroupParts(
+  manual: string,
+  section: string,
+): Promise<import('./types').Part[]> {
+  const result: import('./types').Part[] = [];
+  for (let page = 0; ; page++) {
+    const chunk = await parts(manual, section, '', page, 40);
+    result.push(...chunk.data);
+    if (result.length >= chunk.count) {
+      if (new Set(result.map((part) => part.id)).size !== result.length) {
+        throw new Error('El subgrupo cambió durante la consulta. Vuelve a abrir la operación.');
+      }
+      return result;
+    }
+    if (!chunk.data.length) throw new Error('No se pudo recuperar el subgrupo completo.');
+  }
+}

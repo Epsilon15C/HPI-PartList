@@ -42,6 +42,11 @@ export type Editor = {
   token: string;
   valid: boolean;
 };
+export type BulkAdditionEntry = {
+  part: import('../manuals/types').Part;
+  quantity: number;
+  category: ItemCategory | null;
+};
 export type LastAddition = {
   listId: string;
   itemId: string;
@@ -49,4 +54,5 @@ export type LastAddition = {
   quantity: number;
   previousQuantity: string | number | null;
   afterQuantity: number;
+  batchItems?: QuoteItem[];
 };

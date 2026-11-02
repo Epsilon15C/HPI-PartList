@@ -2455,3 +2455,137 @@ th {
     font-size: var(--text-dialog);
   }
 }
+
+/* Keep quantity, supply category and add action together in the editing catalog. */
+.parts-table.with-categories {
+  min-width: 1480px;
+}
+.parts-table.with-groups.with-categories {
+  min-width: 1700px;
+}
+.parts-table .col-category {
+  width: 180px;
+}
+.parts-table.with-categories .request-cell {
+  right: 232px;
+}
+.parts-table .category-cell {
+  position: sticky;
+  right: 52px;
+  z-index: 1;
+  background: #fff;
+}
+.parts-table th.category-cell {
+  z-index: 2;
+  background: #f6f8f9;
+}
+.parts-table .informational .category-cell {
+  background: #fafbfc;
+}
+.parts-table .item-category-label {
+  margin: 0;
+  gap: 0;
+  font-size: 0;
+}
+.parts-table .item-category-select {
+  min-width: 0;
+  height: 34px;
+  padding: 5px 7px;
+  font-size: var(--text-ui);
+}
+
+.parts-table .position {
+  position: relative;
+}
+.catalog-category-stripe {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 4px;
+  display: flex;
+  flex-direction: column;
+  pointer-events: none;
+}
+.catalog-category-stripe > span {
+  flex: 1;
+  background: var(--category-color, #d8e1e6);
+}
+/* A missing category in a mixed selection must not inherit another row color. */
+.catalog-category-stripe > span:not([data-category]) {
+  background: #d8e1e6;
+}
+.added-category-summary {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-secondary);
+  font-size: var(--text-meta);
+  overflow-wrap: anywhere;
+}
+
+.parts-table .item-category-select:not([data-category]) {
+  --category-color: #fff;
+}
+
+.subgroup-bulk-actions {
+  padding: 0 20px 12px;
+  display: flex;
+  justify-content: flex-end;
+}
+.bulk-subgroup-dialog {
+  width: 900px;
+  max-height: calc(100dvh - 40px);
+  overflow: auto;
+}
+.bulk-subgroup-name {
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.bulk-subgroup-counts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.bulk-subgroup-counts dt,
+.bulk-category-help {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+}
+.bulk-subgroup-counts dd {
+  margin: 3px 0 0;
+}
+.bulk-category-help {
+  margin: 10px 0;
+}
+.bulk-subgroup-table {
+  max-height: 340px;
+  overflow: auto;
+  margin-top: 12px;
+}
+.bulk-subgroup-table table {
+  min-width: 650px;
+}
+.bulk-subgroup-table input {
+  width: 95px;
+}
+.bulk-subgroup-table input[aria-invalid='true'] {
+  border-color: #b64b40;
+}
+.bulk-subgroup-dialog .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  padding-top: 12px;
+}
+
+.bulk-subgroup-table th,
+.bulk-subgroup-table td {
+  padding: 8px 10px;
+  vertical-align: middle;
+  font-size: var(--text-ui);
+}
+.bulk-subgroup-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f6f8f9;
+}

@@ -98,3 +98,22 @@ Importado el catálogo de `32000_SI` en Supabase y localmente: modelo R32362-633
 Versión y lockfile actualizados a 1.0.0, documentación de producción/mantenimiento/cuentas revisada, alias de catálogo y comando de verificación de entrega añadidos. La configuración de Playwright ahora rechaza entornos sin adaptador local antes de ejecutar pruebas.
 
 Pasaron formato, 8 pruebas del importador, 17 de base de datos, verificación del paquete, TypeScript, build, revisión de los archivos publicados, 13 pruebas de navegador y comprobación anónima de la compilación final en tres rutas. Se mantiene como condición aceptada el PDF BTI de 400/722 páginas y la recuperación completa diferida; la base local no copia las listas ni cuentas reales. Publicación pendiente del merge del responsable a main y del despliegue nativo de Cloudflare. No se aplicó SQL ni se modificó producción durante esta preparación de versión.
+
+
+## Categoría desde el catálogo de adición — 2 de noviembre de 2026
+
+Columna Categoría incorporada después de Solicitar durante la edición de una lista, reutilizando opciones y colores. La línea nueva recibe la selección; sumar a un duplicado conserva la categoría existente. Cantidad, categoría y adición permanecen fijas al desplazar horizontalmente la tabla. Se mantienen revisión, autoguardado y exportación existentes. Sin cambios de esquema ni datos remotos. TypeScript, formato, build y comprobación de publicación aprobados; 14 pruebas de navegador aprobadas, incluida la nueva comprobación de categoría, duplicados, persistencia, Excel y disposición de los controles.
+
+
+## Categorías conservadas en Agregar repuestos — 2 de noviembre de 2026
+
+La tabla del catálogo recupera las categorías de los ítems de la lista al regresar desde la revisión. Se añadió una barra lateral por fila, con segmentos si una aparición de repuesto tiene líneas de categorías distintas, y un indicador de categorías múltiples. Los colores se derivan de los ítems actuales; no de selecciones temporales ni de datos del manual. Cambiar o quitar categorías desde Revisar lista actualiza los indicadores al volver. No se cambiaron el modelo SQL, los permisos ni los datos de producción.
+
+Verificación final de esta mejora: 14 pruebas de navegador aprobadas, incluido retorno entre pestañas, recarga después de guardar, colores, categorías mixtas, cambios y limpieza de categorías, duplicados y Excel. Formato, TypeScript, compilación y revisión de publicación aprobados.
+
+
+## Adición del subgrupo completo — 2 de noviembre de 2026
+
+Botón disponible durante la edición al seleccionar un subgrupo concreto. El modal recupera todas las páginas, independientemente de búsqueda/paginación de la tabla; resume piezas nuevas, duplicados omitidos, registros informativos excluidos y cantidades pendientes. Permite corregir cantidades y elegir una categoría común conservando ajustes por fila. La confirmación añade el lote como un cambio del borrador, con permiso/identidad y cantidades comprobados nuevamente. Deshacer adición retira el lote sin eliminar modificaciones posteriores inadvertidamente.
+
+No hubo cambios de esquema, catálogos ni datos remotos. Pasaron TypeScript, formato, build, comprobación de publicación y 16 pruebas de navegador. Las dos pruebas nuevas validan un subgrupo de 41 piezas, lectura paginada completa, búsqueda activa, cantidades pendientes, categorías individuales/común, duplicados, cancelación, error de lectura sin carga parcial, persistencia local y deshacer protegido. Las listas temporales de estas pruebas se eliminaron al terminar.
